@@ -1,6 +1,6 @@
 # Skeleton Crew: one small skeleton, three apps
 
-The skeleton is one class: `Assistant(config).ask(prompt, context)`. Each question goes first to the shared answer cache. On a miss it goes to a self-hosted 30B. Only what the 30B cannot do goes to the 763B. An app adds two hooks, and that is all it adds:
+The skeleton is one class: `Assistant(config).ask(prompt, context)`. Each question goes first to the PyBot-style free layer (deterministic rules and a knowledge-base lookup, $0) and the shared answer cache. On a miss it goes to a 30B (the Crusoe Nemotron 30B by default, so no self-hosted GPU is needed). Only what the 30B cannot do goes to the 763B. An app adds two hooks, and that is all it adds:
 
 - `knowledge(prompt) -> str`: the facts the models need (a support knowledge base, a store catalog, the files to edit).
 - `verify(answer) -> bool`: the app's answer check (tests pass, numbers match the knowledge base). A failing answer is never cached, and the question climbs one tier.
@@ -44,7 +44,7 @@ The cache key is the question alone. The facts and the context only pick the cac
 ## Build a new app in about 20 lines
 
 ```python
-# my_app.py  (my_app.toml: namespace = "faq", ladder = ["gpu-small", "cloud-deepseek"],
+# my_app.py  (my_app.toml: namespace = "faq", ladder = ["crusoe-small", "cloud-deepseek"],
 #             instructions = "Answer from the FAQ below. If it does not say, reply: I don't know.")
 import hashlib
 
@@ -68,34 +68,30 @@ print(a["answer"], a["tier"], a["tokens"], a["dollars_saved"], a["cache_hit"], a
 print(bot.stats())                 # questions, hit_rate, model_calls, climbs, tokens, dollars ...
 ```
 
-`mode = "demo"` in the TOML (the default) needs no keys: pass `demo_models={"gpu-small": fn, "cloud-deepseek": fn}` to say what each stub tier answers. `mode = "live"` uses the `[[tiers]]` in `chimera.toml` and the keys in `.env`.
+`mode = "demo"` in the TOML (the default) needs no keys: pass `demo_models={"crusoe-small": fn, "cloud-deepseek": fn}` to say what each stub tier answers. `mode = "live"` uses the `[[tiers]]` in `chimera.toml` and the keys in `.env`. The three app tomls default to `ladder = ["crusoe-small", "cloud-deepseek"]`: shared cache, then the Crusoe 30B, then the 763B. No self-hosted GPU is needed. (The retired `gpu-small` V100 tier is still documented in `chimera.example.toml` as an optional owned-hardware tier.)
 
 ## Run the apps
 
 ```bash
 make setup                                          # once
+make test                                           # offline, no models or keys (496 passed on dev aab6a68)
 .venv/bin/python -m skeleton.apps.coder demo        # coder, offline: a climb, then cache hits
 .venv/bin/python -m skeleton.apps.coder class       # a class, offline: student 1 pays, students 2..5 hit the cache
-.venv/bin/python -m skeleton.apps.coder class --no-gpu  # Crusoe 763B only + Supabase; no GPU needed
 .venv/bin/python -m skeleton.apps.coder ask "Fix add() so add(2, 3) == 5" \
     --repo path/to/repo --file calc.py --test "python -m pytest -q" --live
 .venv/bin/python -m skeleton.apps.helpdesk          # help-desk chat, demo: http://127.0.0.1:8766
-.venv/bin/python -m skeleton.apps.helpdesk --no-gpu # Crusoe 763B only + Supabase; no GPU needed
-.venv/bin/python -m skeleton.apps.helpdesk --live   # A6000 30B, Crusoe 763B, Supabase cache
+.venv/bin/python -m skeleton.apps.helpdesk --live   # Crusoe 30B, Crusoe 763B, Supabase cache
 .venv/bin/python -m skeleton.apps.store             # bonus: food-store helper, demo: http://127.0.0.1:8767
 .venv/bin/python skeleton/bench/run.py              # all three apps on the same skeleton
-.venv/bin/python -m pytest -q tests/test_skeleton_*.py
 ```
 
-`--no-gpu` uses `cloud-deepseek` (Crusoe 763B) only: cache → 763B. No self-hosted GPU. Needs `CRUSOE_API_KEY` and `CHIMERA_DB_URL` in `.env`.
-
-Live mode reads `CHIMERA_GPU_URL`, `CHIMERA_GPU_KEY`, `CRUSOE_API_KEY` and `CHIMERA_DB_URL` from `.env`. No key goes in a TOML.
+The default live ladder is `["crusoe-small", "cloud-deepseek"]`: shared cache -> Crusoe 30B -> 763B, **no self-hosted GPU**. Live mode needs only `CRUSOE_API_KEY` and `CHIMERA_DB_URL` in `.env`. No key goes in a TOML. To put a Modal H200 30B ahead of the ladder, set `MODAL_QWEN_URL` in `.env`.
 
 More: `skeleton/apps/coder/README.md`, `skeleton/apps/helpdesk/README.md`, `skeleton/apps/store/README.md`.
 
 ## Results (one live run, see `skeleton/RESULTS.md`)
 
-Live: the 30B on our A6000 GPU, the Crusoe 763B, the Supabase cache.
+Live (this dated run): the 30B on our A6000 GPU, the Crusoe 763B, the Supabase cache. The current default ladder uses the Crusoe 30B (`crusoe-small`) instead, so the same run needs no self-hosted GPU; the swarm's no-GPU run is in `docs/research/swarm_vs_pybot.md`.
 
 | | Coder: class, 150 student questions | Coder: 3 tasks x 2 | Help desk, 200 tickets | Store (bonus), 200 questions |
 |---|---|---|---|---|

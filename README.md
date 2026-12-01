@@ -1,10 +1,20 @@
 [![ci](https://github.com/manvendersingh21/tremor-core/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/manvendersingh21/tremor-core/actions/workflows/ci.yml)
 
-# CHIMERA
+# Skeleton Crew
 
-CHIMERA is a router for LLM calls. It tries the cheapest tier that can answer: a shared Supabase cache (exact, then cosine >= 0.97), then a 30B model on your own GPU (Ollama `qwen3:30b-instruct`), optionally a 120B model on a Modal H200, then the largest cloud model (Crusoe DeepSeek-V4.1-Flash, 763B). When a big model solves a problem, the answer is stored as teacher data (N+1 memory), so the 30B can use solved examples next time ([docs/memory.md](docs/memory.md)). The first benchmarks below also used a Mac Qwen2.5-3B as the lowest tier; it is now an experiment tier, off by default. A tier pool lets a company list its own hardware, and a gateway serves the router to other apps. Each answer is logged with the tier used, tokens, latency and dollars. A separate firewall scores risky actions (pay, delete, merge) from 0 to 100 and asks for approval above 70. It is an experiment. The measured results below are mixed.
+**Kiroween 2026 entry.** One small skeleton, `Assistant(config, knowledge, verify).ask(prompt, context)`, answers each question at the cheapest tier that gets it right, and only serves an answer that passes the app's own check. Two showcased apps are built on the one skeleton, plus a labeled bonus:
 
-**Kiroween Skeleton Crew entry: [skeleton/](skeleton/README.md).** One small skeleton, `Assistant(config).ask(prompt, context)` over this router. The two submitted apps built on it are a terminal coding agent (`skeleton/apps/coder/`, with a class mode: the first student pays the model, the rest get the cached answer) and a help-desk support chat (`skeleton/apps/helpdesk/`); a food-store helper (`skeleton/apps/store/`) is a bonus third app. One live run on the A6000 30B + 763B: 92.7% of 150 student questions, 86.0% of 200 support tickets and 86.0% of 200 shopper questions came from the cache, with 0 wrong cache answers ([skeleton/RESULTS.md](skeleton/RESULTS.md)).
+- **App 1 — School Assignments (coder), Classroom Mode** ([skeleton/apps/coder/](skeleton/apps/coder/)): a class gets the same assignment; the first student pays for a model call, every student after gets the checked, cached answer for $0.
+- **App 2 — Help Desk AI Assistant** ([skeleton/apps/helpdesk/](skeleton/apps/helpdesk/)): a web support chat that answers only from a knowledge base and refuses what it does not cover.
+- **Bonus — food-store helper** ([skeleton/apps/store/](skeleton/apps/store/)): a third app on the same core, no core change.
+
+The shared core is a **PyBot-style free layer** (deterministic rules and a knowledge-base lookup, $0) plus a **semantic paraphrase cache** taught by the big model on a miss, over a cheapest-first tier ladder. Start here: [skeleton/README.md](skeleton/README.md).
+
+Verified (single runs, no repeats): the help desk is right on 56 of 60 questions with 0 wrong ([docs/research/swarm_vs_pybot.md](docs/research/swarm_vs_pybot.md)); against the old cloud ladder the swarm cut calls to the 763B from 39 to 5 across 180 asks and cost $0.070 vs $0.148 per 1,000. A classroom of 150 student questions took 14 model calls: 92.7% came from the cache, 0 wrong ([skeleton/RESULTS.md](skeleton/RESULTS.md)). `make test` is 496 passed, 1 skipped on dev.
+
+## The engine (CHIMERA router)
+
+Under the skeleton is CHIMERA, a router for LLM calls. It tries the cheapest tier: a shared Supabase cache (exact, then cosine >= 0.97), then a 30B model (the Crusoe Nemotron 30B by default, so **no self-hosted GPU is needed**; a self-hosted `qwen3:30b-instruct` or a Modal H200 30B are optional), then the largest cloud model (Crusoe DeepSeek-V4.1-Flash, 763B). When a big model solves a problem, the checked answer is stored as teacher data (N+1 memory), so a later paraphrase is served for $0 ([docs/memory.md](docs/memory.md)). An optional multi-stage speculative-decoding tier on Modal GPUs is kept for the demo only. A tier pool lets a company list its own hardware; a gateway serves the router to other apps. Each answer is logged with tier, tokens, latency and dollars. A rule-based firewall scores risky actions (pay, delete, merge) 0 to 100 and asks for approval above 70. The measured results below are mixed, and the losses are shown next to the wins.
 
 ## Architecture
 
@@ -46,14 +56,21 @@ Parts, with their status:
 
 ```
 make setup        # venv + install (add the embed extra for real semantic cache)
-make test         # offline, no models or keys needed
-make serve-local  # start the local llama.cpp server on 127.0.0.1:8080
-make bench        # print the commands to rerun each benchmark
-make web          # the walk-in castle, dashboard, evals and chat on http://127.0.0.1:8765 (the only UI)
+make test         # offline, no models or keys needed (496 passed, 1 skipped on dev)
+make web          # the Skeleton Crew hero + walk-in castle, dashboard and chat on http://127.0.0.1:8765 (the only UI)
 make demo         # same, with demo telemetry so the dashboard moves
+make bench        # print the commands to rerun each benchmark
 ```
 
-Cloud keys go in `.env` (copy `.env.example`). Models are not in the repo.
+The two Skeleton Crew apps, offline (no keys, no GPU):
+
+```
+.venv/bin/python -m skeleton.apps.coder class     # App 1: a class, student 1 pays, students 2..5 hit the cache
+.venv/bin/python -m skeleton.apps.helpdesk        # App 2: help-desk chat on http://127.0.0.1:8766
+.venv/bin/python -m skeleton.apps.store           # bonus: food-store helper on http://127.0.0.1:8767
+```
+
+Live mode needs only `CRUSOE_API_KEY` and `CHIMERA_DB_URL` in `.env` (copy `.env.example`); the default ladder is `cache -> crusoe-small -> cloud-deepseek`, so **no self-hosted GPU is required**. Models are not in the repo.
 
 ## Results
 
@@ -171,14 +188,16 @@ Papers read, how each fits this stack, and two measured builds (semantic-cache f
 ## Repo layout
 
 ```
-packages/chimera-core/   router, ladder, tiers, cache/, inference/, firewall/
+skeleton/                the Skeleton Crew entry: core/ (one Assistant + the free layer), apps/ (coder, helpdesk, store)
+packages/chimera-core/   router, ladder, tiers, cache/, inference/, firewall/ (the engine)
 apps/gateway/            OpenAI-compatible gateway
 apps/kiro-trimmer/       CLI, MCP server, Kiro hook
 apps/phantom-phone/      HUD server (hud-web/)
 deploy/                  gateway Docker files, SQL for the shared cache, Modal app
-site/                    the castle website
+site/                    the one-URL front page: Skeleton Crew hero + castle, dashboard, chat
 bench/                   prompts, runners, results (*.md, *.csv)
 tests/                   offline pytest suite
+docs/research/swarm_vs_pybot.md  swarm vs PyBot / old ladder / 763B (PASS)
 docs/architecture.md     design note
 ```
 

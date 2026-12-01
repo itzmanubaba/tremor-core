@@ -61,7 +61,7 @@ Ticked `[x]` only where evidence exists. Evidence is a test or a bench file. `.v
   - [ ] 21a. Measure Spec+ against a real Qwen-family verifier with a short round trip.
 - [x] 22. Modal H200 tier (`deploy/modal/vllm_server.py`). Evidence: `bench/results_modal.md` (gpt-oss-120b served; pair runs A and D; the H200 lost on cost and speed, so it is off by default. Qwen3.5-122B never served).
 - [ ] 23. Android phone tier (`docs/android.md`, `scripts/`). Setup written. No phone run yet, so no evidence.
-- [ ] 24. Real-data suite (`bench/run_suite.py`, `bench/results_suite.md`). `bench/results_suite.md` does not exist yet.
+- [x] 24. Real-data suite (`bench/run_suite.py`, `bench/results_suite.md`). Corrected 2026-12-01: `bench/results_suite.md` exists (TOP-only vs POOL); the earlier "does not exist yet" note was stale.
 
 ## Next
 - [ ] 14. Repeat the benchmarks, retry the Modal tier, and keep `.kiro/steering/product.md` in line with `bench/*.md`.
@@ -69,16 +69,16 @@ Ticked `[x]` only where evidence exists. Evidence is a test or a bench file. `.v
 ## Property-based tests (Kiro correctness; `design.md` section 5)
 - [x] 25. PBT: caches and guard (P1-P6). `tests/test_props_cache.py`.
   - _Requirements: 1.1, 1.2, 1.5, 1.6_
-  - [ ] 25a. PBT fix: `cache/exact_cache.py` `prompt_hash` NUL collision (xfail test). Owner: cache.
-  - [ ] 25b. PBT fix: `cache/guard.py` `consistent(a, a)` false for apostrophe entities (xfail test). Owner: cache.
+  - [x] 25a. PBT fix: `cache/exact_cache.py` `prompt_hash` NUL collision. Fixed (PR #4, length-prefix the namespace); no xfail remains in `tests/test_props_cache.py`.
+  - [x] 25b. PBT fix: `cache/guard.py` `consistent(a, a)` false for apostrophe entities. Fixed (PR #3); no xfail remains.
 - [x] 26. PBT: router, ladder, pool (P7-P9). `tests/test_props_router.py`.
   - _Requirements: 6.1, 6.2, 6.3, 6.4_
-  - [ ] 26a. PBT fix: `ladder.py` caches a top answer that failed `check` (xfail test). Owner: router.
+  - [x] 26a. PBT fix: `ladder.py` caches a top answer that failed `check`. Fixed (PR #5, run the check, cache only on a pass); no xfail remains in `tests/test_props_router.py`.
 - [x] 27. PBT: speculative accept rule incl. chi-square on a 4-token vocab (P10, P11). `tests/test_props_spec.py`.
   - _Requirements: 3.2, 3.3_
 - [x] 28. PBT: scrub, risk scorer, memory, stats shape, chat firewall (P12-P17). `tests/test_props_safety.py`.
   - _Requirements: 7.1, 7.2, 7.3, 8.1, 8.2, 8.3, 9.1, 9.2_
-  - [ ] 28a. PBT fix: `memory/safety.py` card glued to `_` or a letter is not scrubbed (xfail test). Owner: memory.
+  - [x] 28a. PBT fix: `memory/safety.py` card glued to `_` or a letter is not scrubbed. Fixed (PR #2, digit lookarounds instead of `\b`); no xfail remains in `tests/test_props_safety.py`.
 - [x] 29. PBT: `/api/chat` event shapes (P18). `tests/test_props_api.py`.
   - _Requirements: 9.3_
 - [ ] 30. PBT: bank lookup never serves without passing tests (P19). Write when the bank exists.

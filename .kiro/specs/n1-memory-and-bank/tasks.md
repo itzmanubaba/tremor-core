@@ -7,6 +7,6 @@
 - [x] 5. Concept extraction by the 30B with a heuristic fallback `memory/extract.py`
 - [x] 6. Benchmark harness `bench/memory/run_memory.py`
 - [ ] 7. Router hook (retrieve before the 30B, store after a checked big answer, R3): the `memory` step event is in `docs/api.md`; wiring in `router.py` not re-verified here
-- [ ] 8. Run the harness and write `bench/results_memory.md` with wins and losses (R8): file does not exist
+- [x] 8. Run the harness and write `bench/results_memory.md` with wins and losses (R8). Evidence: `bench/results_memory.md` (memory hints gave no gain: 68-70 of 80, same as 3 random examples). Corrected 2026-12-01: the file exists; the earlier "does not exist" note was stale.
 - [ ] 9. Solved-problem bank: schema, store, lookup, tests (R7): not built
 - [ ] 10. Property tests P1 to P7 as `tests/test_props_memory.py`

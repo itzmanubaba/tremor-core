@@ -1,7 +1,7 @@
-# CHIMERA: Kiroween 2026 submission
+# Skeleton Crew: Kiroween 2026 submission
 
 Hackathon: [Kiroween 2026](https://kiroween.devpost.com/). Deadline: Friday, December 4, 2026, 2:00 PM Pacific.
-Category: **Frankenstein**. Second choice: **Costume Contest**.
+Category: **Skeleton Crew** — two apps on one small skeleton. Also fits **Frankenstein** (one body stitched from many model tiers) and **Costume Contest** (the Halloween castle front page).
 Repo: [github.com/manvendersingh21/tremor-core](https://github.com/manvendersingh21/tremor-core) (public, MIT, branch `dev`).
 Static view: [manvendersingh21.github.io/tremor-core](https://manvendersingh21.github.io/tremor-core/). The live app runs at `127.0.0.1:8765` with `make web`.
 
@@ -9,11 +9,13 @@ Every number below names the file it comes from. Almost every test ran once. Los
 
 ## One-sentence pitch
 
-Stop paying a frontier model for FizzBuzz. We prove it with tests.
+One small skeleton runs two apps, and never serves an answer that has not passed its own test — so most questions cost nothing and none are wrong.
 
-## Why Frankenstein
+## Why Skeleton Crew
 
-CHIMERA is one body stitched from many parts. It joins a Supabase cache, a bank of solved problems, a self-hosted 30B model, an optional 120B on Modal (off by default) and a 763B cloud model into one ladder. Each part was a separate model or service. The router makes them act as one. The Halloween castle is the face it wears, which is why Costume Contest is the second choice.
+The category asks for two apps built on one skeleton. Ours is one class, `Assistant(config, knowledge, verify).ask()`. Each app adds two hooks and nothing else: `knowledge` (the facts the models may use) and `verify` (the answer check). The two showcased apps are **School Assignments (coder), Classroom Mode** and the **Help Desk AI Assistant**; a **food-store helper** is a labeled bonus third app on the same core. Under the skeleton is a free layer (PyBot-style rules and a knowledge-base lookup, $0), a paraphrase cache taught by the big model, and a cheapest-first tier ladder.
+
+It also fits **Frankenstein** — one body stitched from a Supabase cache, a free rules layer, a 30B and a 763B into one ladder, with an optional Modal speculative-decoding tier — and **Costume Contest**, since the Halloween castle is the face it wears.
 
 ---
 
@@ -21,38 +23,39 @@ CHIMERA is one body stitched from many parts. It joins a Supabase cache, a bank 
 
 ### The problem
 
-Companies send every coding call to one big paid model. That includes easy work like FizzBuzz.
+Many people ask a service the same few things. A class gets the same assignment. A support queue gets "how do I reset my password" all day. Yet every one of those is sent to one big paid model, and nobody checks the answer before trusting it.
 
-A self-hosted 30B got 99 of 101 trivial coding tasks right (`bench/results_company_cost.md`: 2 of 101 failed). GPT-5.5 costs $4.02 per 1,000 coding calls. A busy H200 running the 30B costs $0.070 per 1,000 (`bench/results_company_cost.md`). The same 30B on our own old V100, once tuned, answers a coding task in a median 2.7 s, passes 90% of 301 tasks and costs $0.18 to $0.52 per 1,000 when kept busy (`bench/results_akash_tuning.md`). Earlier drafts blamed a shared GPU for 78 s calls; the GPU was ours and idle, and the cause was CPU threads (4 CPUs, 149 Ollama threads).
-
-So most companies pay a top price for work a cheaper model can do. Nobody shows them the bill per call.
+So most teams pay a top price for repeated, easy work, and still risk a wrong answer. Nobody shows them the bill per question, and nobody proves the cheap answer is right.
 
 ### What it does
 
-CHIMERA answers each call at the cheapest place that gets it right. It climbs only as far as it must:
+Skeleton Crew answers each question at the cheapest place that gets it right, and **never serves an answer that has not passed the app's own check**. It climbs only as far as it must:
 
-1. **Shared cache** (Supabase, Postgres + pgvector). Exact match first, then a near match at cosine 0.97. Cost: $0 in tokens.
-2. **Solved-problem bank.** A stored solution is served only if it passes the new problem's tests right now.
-3. **Self-hosted 30B** (Qwen3-30B). It keeps its answer if its mean token probability is 0.95 or more.
-4. **Big model** (DeepSeek-V4.1-Flash, 763B, on Crusoe). It gets hard work and every failed check.
+1. **Free layer** (PyBot-style rules + a knowledge-base lookup). Common questions are answered from the data with no model call, $0. It refuses rather than guess.
+2. **Shared cache** (Supabase, Postgres + pgvector). Exact match first, then a near match at cosine 0.97. $0 in tokens. Only checked answers are stored.
+3. **30B** (`crusoe-small`, Crusoe Nemotron 30B by default — no self-hosted GPU needed; a self-hosted or Modal 30B is optional). Kept only if its confidence passes.
+4. **Big model** (DeepSeek-V4.1-Flash, 763B, on Crusoe). Gets hard work and every failed check; its checked answers teach the paraphrase cache.
 
-Every call logs the tier, the tokens, the time and the dollars. Answers that pass their tests are stored for next time. Everything stored is scrubbed of keys, emails and card numbers first.
+Every call logs the tier, tokens, time and dollars. Everything stored is scrubbed of keys, emails and card numbers first.
 
-You see it in four places:
+The two showcased apps and the proof surfaces:
 
-- **The castle.** One web page at `127.0.0.1:8765`. Hold W to walk in. Doors open rooms with live numbers. The Observatory is a Halloween dashboard. Count Cuspid answers chat through the router.
-- **`chimera code`.** A terminal coding agent. It checks the bank first, edits files, runs tests and climbs a tier when a test fails.
-- **A gateway.** An OpenAI-style API with one key per tenant.
-- **Kiro.** An MCP server, a CLI, a hook and a Kiro Power.
+- **App 1 — School Assignments (coder), Classroom Mode** (`skeleton/apps/coder/`). Student 1 pays one model call, checked by running the assignment's tests; students 2+ reuse the checked answer for $0. The tests re-run on each cached patch.
+- **App 2 — Help Desk AI Assistant** (`skeleton/apps/helpdesk/`). Answers only from a knowledge base, refuses what it does not cover.
+- **Bonus app — food-store helper** (`skeleton/apps/store/`). A third app on the same core.
+- **The castle front page.** One web page at `127.0.0.1:8765`. The Skeleton Crew hero animates the Capital-of-France cache miss/hit; hold W to walk into the Halloween castle. Count Cuspid answers chat through the router.
+- **A gateway** (OpenAI-style API, one key per tenant) and **Kiro** (an MCP server, a CLI, a hook and a Kiro Power).
+
+The earlier terminal agent `chimera code` (`apps/terminal/`) is the predecessor of the coder app.
 
 ### How we built it
 
-- Python 3.11+, Pydantic v2, FastAPI. Tests run offline with fakes (`tests/`, 263 collected).
+- Python 3.11+, Pydantic v2, FastAPI. Tests run offline with fakes (`tests/`): `make test` is 496 passed, 1 skipped on dev.
 - Supabase with pgvector for the cache, the bank and `teacher_pairs`. Row level security per tenant (`docs/vector-store.md`).
 - Neo4j Aura for a graph of solved problems (`docs/memory.md`).
 - Ollama on a V100 and vLLM on a Modal H200 for the 30B. Crusoe for the 763B.
 - three.js (vendored, no CDN) and painted art for the castle (`site/`).
-- Kiro for the whole build: 7 steering files, 7 specs, 6 hooks, 4 custom agents, MCP, a Power, property tests. Kiro Crew ran the work as a conductor with worker chats. Two `kiro-cli` juniors wrote 5 merged pull requests. Details are in the Kiro section below.
+- Kiro for the whole build: 7 steering files, 8 specs (incl. `skeleton-swarm`), 6 hooks, 4 custom agents, MCP, a Power, 77 property tests. Kiro Crew ran the work as a conductor with worker chats. Two `kiro-cli` juniors wrote 5 merged pull requests. Details are in the Kiro section below.
 
 ### Results, wins and losses
 
@@ -135,11 +138,11 @@ The secret scan earned its place. It flagged a GPU host, a port and a key path i
 
 We did both and can show where each won.
 
-**Spec-driven.** Seven specs in `.kiro/specs/`, each with `requirements.md` (EARS: WHEN ... THE SYSTEM SHALL), `design.md` and `tasks.md`. The core spec, `chimera-speculative-os`, turns requirements into 19 correctness properties (P1 to P19 in `design.md`, section 5). Each property maps to a test. Example: requirement 1.5 says one tenant never reads another's cached answer. Property P3 states it. `tests/test_props_cache.py::test_exact_cache_namespaces_are_isolated` tries to break it. This is how 4 real bugs were found (next section).
+**Spec-driven.** Eight specs in `.kiro/specs/`, each with `requirements.md` (EARS: WHEN ... THE SYSTEM SHALL), `design.md` and `tasks.md`. The `skeleton-swarm` spec covers the two apps and the free layer; the core spec, `chimera-speculative-os`, turns requirements into 19 correctness properties (P1 to P19 in `design.md`, section 5). Each property maps to a test. Example: requirement 1.5 says one tenant never reads another's cached answer. Property P3 states it. `tests/test_props_cache.py::test_exact_cache_namespaces_are_isolated` tries to break it. This is how 4 real bugs were found (next section).
 
 **Vibe coding.** The castle UI grew by talking with the owner and looking at screenshots. A plain 3D castle (commit 6139068) and a 2.5D game (commit 011cb6b) were rejected. The painted art from commit 9495aa2 came back as a walk-in movie. For look and feel, fast tries beat a spec. The castle spec (`.kiro/specs/castle-3d-ui/`) was written to fix the rules after the look was chosen.
 
-**What we learned.** Specs paid off where a wrong answer costs money or leaks data: the cache, tenants, scrub and the accept rule. Vibe coding paid off for the look. Specs drift if nobody ticks them: `savings-replay` and `lora-distill` are built and measured, but their `tasks.md` boxes are not ticked yet.
+**What we learned.** Specs paid off where a wrong answer costs money or leaks data: the cache, tenants, scrub, the accept rule and the swarm's serving guard. Vibe coding paid off for the look. Specs drift if nobody ticks them; we audited every `tasks.md` on 2026-12-01 and corrected the stale rows (for example `savings-replay` and `lora-distill` are built, measured and now ticked; three rows that claimed a results file "does not exist" were wrong and are fixed, citing the file).
 
 ### Steering
 
@@ -181,7 +184,7 @@ The first run had 39 property tests (commit 456b1b2). **35 held and 4 broke.** E
 | The guard rejected a prompt against itself | `What is Python's GIL` | one apostrophe rule for both word sets (PR #3) |
 | A card number next to `_` was not scrubbed | 15 zeros, then `_` | digit lookarounds instead of `\b` (PR #2) |
 
-All 4 are fixed. Today there are 41 property tests and all pass (`tests/test_props_*.py`). One more fix came with this pack: two cache tests failed at random because the test made namespaces with a lone surrogate (`\ud800`), which SQLite cannot store. No real tenant name holds one, so the test was fixed, not the code (commit 3bae16a).
+All 4 are fixed and no `xfail` remains. Today there are 77 property tests and all pass (`tests/test_props_*.py`, including the swarm serving-guard and break sets). One earlier fix: two cache tests failed at random because the test made namespaces with a lone surrogate (`\ud800`), which SQLite cannot store. No real tenant name holds one, so the test was fixed, not the code (commit 3bae16a).
 
 The accept rule of speculative decoding, `min(1, p_target / p_draft)`, is checked with a seeded chi-square test (`tests/test_props_spec.py`, `docs/handoff/property-tests.md`).
 

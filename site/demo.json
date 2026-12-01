@@ -2843,13 +2843,14 @@
    "lora-distill",
    "n1-memory-and-bank",
    "savings-replay",
+   "skeleton-swarm",
    "terminal-agent"
   ],
   "spec_tasks": [
-   66,
-   99
+   91,
+   120
   ],
-  "ears": 135,
+  "ears": 178,
   "hooks": [
    "api-contract-reminder",
    "secret-scan-stop",
@@ -2905,10 +2906,10 @@
    },
    {
     "title": "Specs",
-    "big": "7 specs",
+    "big": "8 specs",
     "lines": [
-     "135 EARS requirements (SHALL). 66 of 99 tasks ticked.",
-     "cache-and-verify, castle-3d-ui, chimera-speculative-os, lora-distill, n1-memory-and-bank, savings-replay, terminal-agent."
+     "178 EARS requirements (SHALL). 91 of 120 tasks ticked.",
+     "cache-and-verify, castle-3d-ui, chimera-speculative-os, lora-distill, n1-memory-and-bank, savings-replay, skeleton-swarm, terminal-agent."
     ],
     "src": [
      ".kiro/specs/",
@@ -3029,7 +3030,7 @@
   {
    "room": "workshop",
    "secs": 18,
-   "say": "The Workshop shows how Kiro built this castle: 7 steering files, 7 specs, 6 hooks, 4 custom agents, 3 MCP tools and a Power. Hypothesis tried 59 property tests and found 4 real bugs. 4 are fixed."
+   "say": "The Workshop shows how Kiro built this castle: 7 steering files, 8 specs, 6 hooks, 4 custom agents, 3 MCP tools and a Power. Hypothesis tried 59 property tests and found 4 real bugs. 4 are fixed."
   },
   {
    "room": "tower",

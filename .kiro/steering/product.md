@@ -2,42 +2,57 @@
 inclusion: always
 ---
 
-# Product Overview: CHIMERA (Speculative Edge-to-Cloud Router)
+# Product Overview: Skeleton Crew
 
-## Vision
-Answer each LLM call at the cheapest tier that can do it. Order: shared Supabase cache (exact hash, then cosine 0.97), an optional 30B yes/no check on cosine hits (planned), the self-hosted 30B on the user's GPU (Ollama `qwen3:30b-instruct`), optionally a 120B on a Modal H200, then the largest cloud model (Crusoe 763B). There is no answer cache on the Mac. Big-model answers that pass their tests are stored as teacher data in Supabase `teacher_pairs`, with a concept graph in hosted Neo4j Aura (N+1 memory), so the 30B can retrieve solved examples next time. A solved-problem bank is planned. The Mac 3B of the first benchmarks is an experiment tier (Android only), off. Log tier, tokens, latency and dollars for every call. Score risky actions (pay, delete, merge) from 0 to 100 and hold them for approval at 70 or more.
+## What this is
+One small skeleton, `Assistant(config).ask(prompt, context)`, that answers each question at the cheapest tier that gets it right. Two showcased apps are built on the one skeleton for the Kiroween "Skeleton Crew" category, and a third is a labeled bonus:
 
-## Measured results (single runs, 30 prompts, no repeats)
-The earlier "60-80% token savings" target is **mostly not met**: only the 763B top model in the ladder run reached it (65.6%). Real numbers:
+1. **School Assignments (coder), Classroom Mode** — `skeleton/apps/coder/`. A terminal coding helper. A class gets the same assignment; the first student pays for a model call, every student after gets the checked, cached answer for $0.
+2. **Help Desk AI Assistant (helpdesk)** — `skeleton/apps/helpdesk/`. A web support chat. It answers only from a knowledge base, climbs a tier on a failed check, and refuses when the base does not cover the question.
+3. **Food-store helper (store), bonus** — `skeleton/apps/store/`. A third, different app on the same core with no core change. Kept because the benchmarks and tests depend on it. Labeled a bonus, not one of the two submitted apps.
 
-| Comparison | Result | File |
+The underlying router (`packages/chimera-core/`) is the engine: a shared Supabase cache, then the free layer, then a self-hosted 30B, then the 763B cloud model. The Skeleton Crew entry is the headline; the router is what makes it cheap.
+
+## The shared skeleton
+`core/assistant.py` is one class. Each app adds two hooks and nothing else:
+
+- `knowledge(prompt) -> str`: the facts the models may use (a support knowledge base, a store catalog, the files to edit). Its `version` picks the cache section, so new facts never get old answers.
+- `verify(answer) -> bool`: the app's own answer check (tests pass, numbers match the knowledge base). A failing answer is never cached, and the question climbs one tier.
+
+A question flows: cache (exact hash, then cosine 0.97) -> on a miss, the free layer, then the 30B, then the 763B -> verify -> only a checked answer is cached.
+
+`core/swarm.py` adds the **PyBot-style free layer**: deterministic rules and a knowledge-base lookup that answer common questions at $0 before any model is called, plus a **semantic paraphrase cache** that the Crusoe 763B teaches on a miss. The free layer refuses rather than guess; a refusal on an out-of-base question is correct.
+
+## Verified results (single runs, no repeats)
+Numbers come from the files named. Losses sit next to wins.
+
+| Measure | Result | File |
 |---|---|---|
-| Mac 3B + cache + Crusoe 27B vs cloud only | 8 of 30 calls reached the cloud. Cost 29% lower at list price. Wall time 145 s vs 31.8 s. Small coding 5/6 vs 6/6. | `bench/results.md` |
-| Mac 3B + cache + GPU 30B vs GPU only | GPU calls 30 -> 9. GPU tokens **+37%** (9,334 vs 6,809). Median latency 4.9 s -> 1.9 s. Passed 20/24 vs 24/24. | `bench/results_gpu.md` |
-| Ladder vs top model only (gpt-oss-120b) | Top tokens -45.1%, top $ -40.8%. Median 2.2 s vs 0.9 s, p90 46 s vs 3.9 s. Code checks 6/6. | `bench/results_ladder.md` |
-| Ladder vs top model only (763B DeepSeek-V4.1-Flash) | Top tokens -65.6%, top $ -67.3%. 4 of 30 reached the top. Median 1.9 s vs 0.7 s. | `bench/results_ladder.md` |
-| Speculative verify over the internet (3B drafts, V100 30B verifies) | **4.5x to 7x slower** than plain Ollama. Round trip about 0.6 s, alpha 0.68 at K=4. | `bench/spec_results.md` |
-| Spec+ vs best plain spec | 1.14x to 1.22x, against a stand-in target, not a real big model. Still below the big model alone. | `bench/results_specplus.md` |
-| Shared Supabase cache, second machine | Hit rate 0.80, 48 of 60 GPU calls avoided, 0 false hits. Lookup 121 ms vs 8.9 ms local. | `docs/vector-store.md` |
-| Learned router, 180 graded prompts | 70.0%, same as the confidence gate. Off. | `bench/results_research_router.md` |
-| Modal H200 gpt-oss-120b vs 763B only | 763B calls 25 -> 0, asserts 24/24 both. But about $0.11 of H200 time vs $0.0058 of 763B tokens, median 1,352 ms vs 728 ms. Off by default. Qwen3.5-122B never served. | `bench/results_modal.md` |
-| GPU 30B on our V100, before vs after tuning (301 coding tasks) | 269/301 -> 270/301 pass, p50 78.0 s -> 2.7 s, $11.02 -> $0.18-0.52 per 1,000 calls (box kept busy). Earlier reports blamed a shared GPU; the GPU was ours and idle, the cause was a 4-CPU quota against 149 Ollama threads. | `bench/results_akash_tuning.md` |
+| Help desk, author's 60-set | **56/60 right, 0 wrong**. This is the knowledge-base ceiling: the 4 misses are general, non-KB asks (trivia a help desk is told to refuse). | `docs/research/swarm_vs_pybot.md` |
+| Help desk, blind 60-set (written from the KB only) | **60/60, 0 wrong**, including all 30 rewordings, 10 near-misses, 10 small-talk lines, 10 refusals. | `docs/research/swarm_vs_pybot.md` |
+| Swarm vs the old Crusoe ladder (old (b)), all 180 asks | **763B calls 5 vs 39; $0.070 vs $0.148 per 1,000**. 0 wrong on all four sets. Verdict: **PASS**. | `docs/research/swarm_vs_pybot.md` |
+| Coder classroom, 150 student questions | **92.7% from the cache**, 14 model calls (3 climbs), 0 wrong cache answers. | `skeleton/RESULTS.md` |
+| Help desk, 200 tickets (live) | 86.0% from the cache, 0 wrong. | `skeleton/RESULTS.md` |
+| Store (bonus), 200 questions (live) | 86.0% from the cache, 0 wrong. | `skeleton/RESULTS.md` |
+| Blind store, 20-set | 18/20, 0 wrong (2 misses are a refused list ask and a special-vs-regular price, not wrong answers). | `docs/research/swarm_vs_pybot.md` |
 
-Not measured yet: N+1 memory end to end, `chimera code`, the cost case, the real-dataset suite (`bench/results_suite.md` does not exist), savings replay and LoRA distillation (both planned).
+What worked: cache and free-layer answers cost $0 and return in about 0.1 s. The free layer plus the test gate served 0 wrong answers on every set. Against the old Crusoe ladder, the swarm cut 763B calls almost eight-fold.
 
-What worked: cache hits cost $0 and answer in under 130 ms. 14 of 30 prompts were answered locally.
-What failed: long briefs raised input tokens on heavy tasks. Cache threshold 0.94 served wrong answers. The ladder and plain spec are slower than calling the top model. The GPU handoff tail is unexplained, and the ladder's slow calls came from the GPU 30B before tuning (CPU threads, not a shared box: `bench/results_akash_tuning.md`).
-Fixes in code: semantic threshold 0.97, heavy tasks skip the 3B, no brief by default. The ladder run measured the fixes: no wrong cached answer, and a 30B brief gave no dollar saving and was 4.4x slower.
+What failed or is weak: few **reworded** questions reach a cached answer at cosine 0.97 (help desk 8 of 39, store 4 of 39); a looser paraphrase match would help more than more rules (`project.skeleton_crew.rewording_cache_gap`). Questions the knowledge base cannot answer pay a 30B and a 763B call every time. These are single runs with no repeats.
 
-## Surfaces
-1. **Kiro (built):** CLI, MCP server and hook interceptor in `apps/kiro-trimmer/`, plus the `.kiro/` setup (steering, specs, hooks, custom agents, MCP, a Power).
-1b. **Terminal agent `chimera code` (written, in review):** `apps/terminal/`, edits files and runs tests through the ladder.
-2. **Web page (built, one URL):** one page on 127.0.0.1:8765 (`make web`): you walk into the painted castle as the camera (W), through the iron gates and the great door, along the Great Hall to its gold-plated doors. Rooms show real numbers; the Observatory is the Halloween dashboard; the Count answers through the router.
-3. **Gateway (built):** OpenAI-compatible service for companies, keys per tenant.
-4. **Android tier (written, not tested on a phone).**
-5. **Phone agent (planned):** DND call handling, Marketplace, ride prices, mobile hotfix. Not built.
+## Optional Modal speculative-decoding tier (demo/proof only)
+A multi-stage speculative-decoding tier on Modal GPUs is kept for the demo and the write-up, not the product path. Use only numbers that cite their source file (`bench/results_spec_modal.md`); do not invent speed-ups. Any Modal app is shut to 0 after its job. It is off by default.
 
 ## Pillars
-- **Honest token economics:** report tokens and dollars per tier, including the cases where the cascade costs more.
-- **Same-family speculative verification:** only `[token_id, logprob]` arrays cross the network. Needs a llama.cpp verifier.
-- **Deterministic safety gate:** rule-based score 0-100; one-time token at 70 or more. It is a rule list and can miss unusual phrasing.
+- **The test gate.** No cache or small-model answer is trusted until it passes the app's `verify`. That is why every set serves 0 wrong answers.
+- **Honest token economics.** Report tokens and dollars per tier, including the cases where the cascade costs more (against a cheap 763B at low volume, it does).
+- **Bring your own box.** A company lists its own hardware in the tier pool; the saving is real against a frontier price, small against a cheap big model.
+
+## Surfaces
+- **Front page (`site/`, built):** one URL, `make web`, `127.0.0.1:8765`. A Capital-of-France cache hit/miss demo (free, no GPU), the walk-in painted castle, the Halloween dashboard, and chat through the router. Owned by the UI worker.
+- **Two apps (built):** coder (classroom) and helpdesk, above.
+- **Bonus app (built):** store.
+- **Gateway (built):** OpenAI-compatible, keys per tenant.
+
+## Not built (planned)
+Solved-problem bank, N+1 memory end to end, the phone agent, the Android tier on a real phone. Marked **(planned)** wherever named.
