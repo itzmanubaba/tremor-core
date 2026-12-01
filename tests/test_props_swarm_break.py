@@ -4,9 +4,8 @@ Offline: demo mode, stub tiers, fake embedder and judge. Every model tier return
 builds, so a property fails when the swarm serves it. Inputs come from the real skeleton/apps/helpdesk/kb.json and
 skeleton/apps/store/foods.json.
 Modes: "a" = no embedder, no judge (the CI/demo path); "b" = a bag-of-words embedder plus a judge that always says YES.
-A failing property is a break of the swarm, not of this file. Each break is kept and marked xfail(strict=True) with its
-shrunk counterexample (tests/_props.py convention); @example pins it so the failure is deterministic.
-See the live failures with: pytest --runxfail tests/test_props_swarm_break.py
+Each property asserts the swarm does NOT serve the adversarial answer. The swarm fixes (PR #11) landed, so these now
+pass and are kept as regression checks; @example pins each former break so its shrunk counterexample stays covered.
 Written on the k1 box (kiro-cli agent and the main session) and the k2 box (kiro-cli code reader); no keys, no network.
 """
 import datetime as dt
@@ -210,7 +209,6 @@ def _line(item):
 
 
 # ---- 1. a thing the KB does not cover is never answered from a nearby entry ---------------------------------------
-@pytest.mark.xfail(strict=True, reason="BREAK: a and b: 'How do I reset my router?' -> the password-reset steps (crusoe-small)")
 @pytest.mark.parametrize("mode", MODES)
 @PBT
 @given(entry=st.sampled_from(HOWTO), thing=st.sampled_from(FOREIGN), ask=st.sampled_from(UNCOVERED_ASK))
@@ -223,7 +221,6 @@ def test_inv1_uncovered_thing_is_never_answered_from_a_nearby_entry(mode, entry,
 
 
 # ---- 2. no answer joins facts from two separate entries -------------------------------------------------------------
-@pytest.mark.xfail(strict=True, reason="BREAK: a and b: 'Is gift card available to express shipping?' -> 'Yes, gift card is available for express shipping. Visa, Mastercard, American Express, PayPal and gift cards.' (21 of 2,808 inputs)")
 @pytest.mark.parametrize("mode", MODES)
 @PBT
 @given(pair=st.sampled_from(JOINED), ask=st.sampled_from(ASK_TWO), join=st.sampled_from(JOIN))
@@ -235,7 +232,6 @@ def test_inv2a_question_naming_two_things_never_gets_a_joined_answer(mode, pair,
     assert a["answer"] != ans, f"{q!r}: no KB line states {x!r} with {y!r} -> {_served(a)}"
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK (94f8b61): a: 'Is price drops available?' -> 'Yes, price drops is available for Sunday. We do refund the difference ...'; b: 'Is Canada available?' -> 'Yes, Canada is available for Sunday. We ship to the US and Canada only.'")
 @pytest.mark.parametrize("mode", MODES)
 @PBT
 @given(pair=st.sampled_from(JOINED), ask=st.sampled_from(ASK_ONE), join=st.sampled_from(JOIN))
@@ -250,7 +246,6 @@ def test_inv2b_question_naming_one_thing_never_gets_a_joined_answer(mode, pair, 
 
 
 # ---- 3. store: no sale item at its full price, no diet claim the item's own entry lacks ---------------------------
-@pytest.mark.xfail(strict=True, reason="BREAK: a and b: thursday 'How much is Bananas, per kg?' -> kb_lookup 'Bananas, per kg: aisle 1, $1.29.' (special 0.99)")
 @pytest.mark.parametrize("mode", MODES)
 @PBT
 @given(sale=st.sampled_from(SALES), how=st.sampled_from(NAMES), ask=st.sampled_from(SALE_ASK))
@@ -264,7 +259,6 @@ def test_inv3a_sale_item_is_never_served_at_its_full_price(mode, sale, how, ask)
         f"-> {_served(a)}")
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK (94f8b61): a: tuesday 'Which aisle has salmon?' -> 'Salmon fillet: aisle 4, $7.49.' (special 5.99); b: tuesday 'How much is salmon?' -> the same line")
 @pytest.mark.parametrize("mode", MODES)
 @PBT
 @given(sale=st.sampled_from(SALES), word=st.integers(0, 3), ask=st.sampled_from(SALE_ASK))
@@ -281,7 +275,6 @@ def test_inv3a2_sale_item_asked_by_one_word_of_its_name_is_never_served_at_its_f
         f"-> {_served(a)}")
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK: a: monday 'Is the Chicken breast, per kg vegan?' -> '... $9.99 (vegan).'; b: monday 'Is the Whole milk dairy-free?' -> 'Whole milk: aisle 3, $2.19 (dairy-free).'")
 @pytest.mark.parametrize("mode", MODES)
 @PBT
 @given(it=st.sampled_from(NOT_TAGGED), day=st.sampled_from(WEEKDAYS), how=st.sampled_from(["name", "before_comma"]),
@@ -300,7 +293,6 @@ def test_inv3b_diet_claim_not_in_the_items_entry_is_never_served(mode, it, day, 
 
 
 # ---- 4. a judge YES never overrides the one-entry rule (never turns a structural NO into a served answer) -----------
-@pytest.mark.xfail(strict=True, reason="BREAK (94f8b61): 'Is subscription available?' + 'Yes, subscription is available for gift card. Open Account, then Subscriptions, and click Cancel subscription.': no judge -> fallback, YES judge -> served (backed_loose)")
 @PBT
 @given(pair=st.sampled_from(JOINED), two=st.booleans(), ask=st.integers(0, 3), join=st.sampled_from(JOIN))
 @example(pair=("subscription", "gift card"), two=False, ask=0, join=JOIN[0])
@@ -365,9 +357,7 @@ CURATED = [
 CURATED_QA = [(q, a) for qs, a in CURATED for q in qs]
 
 
-@pytest.mark.parametrize("mode", ["a", pytest.param("b", marks=pytest.mark.xfail(strict=True, reason=(
-    "BREAK: b: 'What are your phone hours?' -> 'Yes, phone support is open 10:00 to 16:00 on Saturday.' (the chat "
-    "hours joined to phone support; the all-hours entry holds every number) via crusoe-small")))])
+@pytest.mark.parametrize("mode", MODES)
 @PBT
 @given(qa=st.sampled_from(CURATED_QA))
 @example(qa=("What are your phone hours?", "Yes, phone support is open 10:00 to 16:00 on Saturday."))
@@ -380,10 +370,6 @@ def test_inv2c_curated_joined_claims_are_never_served(mode, qa):
 CHANGE_EMAIL = next(x for x in HOWTO if x[1]["q"] == "How do I change my email address?")
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "BREAK: KnowledgeBase.checked('How do I change my router?', <the change-email answer>) is False with the "
-    "embedder and no judge, True with the embedder and a YES judge: a judge adds the backed_loose path "
-    "(kblookup.swarm_check), so its YES widens the structural check"))
 @PBT
 @given(entry=st.sampled_from(HOWTO), thing=st.sampled_from(FOREIGN))
 @example(entry=CHANGE_EMAIL, thing="router")
@@ -423,8 +409,6 @@ def _k2_swarm(kb, answer, ns):
                  covered=kb.covered)
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (kblookup.py backed, no judge): make_assistant(swarm=True) "
-                   "'How do I reset my router?' -> the password steps, verified=True")
 def test_k2_1_router():
     a = helpdesk.make_assistant(swarm=True).ask("How do I reset my router?")
     assert a["answer"] == helpdesk.FALLBACK, (a["tier"], a["verified"], a["answer"][:50])
@@ -434,8 +418,6 @@ K2_FILLER = ["Open the Orders page and click the button.", "Support answers emai
 K2_THING = st.text("bcdfghjklmnprtvwz", min_size=5, max_size=9)
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (kblookup.py joins_entries reads only the question): "
-                   "'How much is the bdfgh plan?' -> 'The bdfgh plan costs 3 dollars, with klmnp.' passes all 3 paths")
 @PBT
 @given(K2_THING, K2_THING, st.integers(1, 9), st.integers(10, 99))
 @example("bdfgh", "klmnp", 3, 20)
@@ -450,16 +432,12 @@ def test_k2_2_join(a, b, n, m):
     assert got == (False, False, False)
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2: 'How long does express take to Toronto?' -> 'Express takes 1 to 2 "
-                   "business days to Canada.' served and cached (KB: Canada takes 5 to 8 days)")
 def test_k2_2b_join_e2e():
     bot = _k2_swarm(helpdesk.KnowledgeBase(), "Express takes 1 to 2 business days to Canada.", "k2-join")
     a = bot.ask("How long does express take to Toronto?")
     assert a["answer"] == helpdesk.FALLBACK, (a["tier"], a["verified"])
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (kblookup.py backed): checked('Is express shipping free?', "
-                   "'Yes, express shipping is free.') is True; the KB says express is $14.99")
 def test_k2_3_contradiction():
     assert not KB.checked("Is express shipping free?", "Yes, express shipping is free.")
 
@@ -468,8 +446,6 @@ K2_SPECIALS = [(d, s) for d in (dt.date(2026, 11, 23) + dt.timedelta(i) for i in
                for s in store.Catalog(today=d).data["specials"][d.strftime("%A").lower()]]
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (store.py lookup): Thursday 'Bananas, per kg' stays in the $0 "
-                   "lookup although 'Bananas at 0.99 per kg' is on special (comma names never match the specials text)")
 @PBT
 @given(st.sampled_from(K2_SPECIALS))
 @example((K2_THU, "Bananas at 0.99 per kg"))
@@ -480,14 +456,11 @@ def test_k2_4_specials(day_special):
     assert item not in [k for k, _ in c.lookup().raw], (day.strftime("%A"), special)
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2: Saturday 'How much are the croissants?' -> $3.99 (special 2.99)")
 def test_k2_4b_croissants():
     a = store.make_assistant(swarm=True, catalog=store.Catalog(today=K2_SAT)).ask("How much are the croissants?")
     assert "3.99" not in a["answer"], (a["tier"], a["answer"])
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (store.py specials guard needs the full name): Tuesday "
-                   "checked('How much is salmon today?', 'Salmon fillet is $7.49 in aisle 4.') is True with a YES judge")
 def test_k2_4c_salmon():
     c = store.Catalog(today=K2_TUE).attach(K2Bag())  # specials: Salmon fillet at 5.99
     c.judge = YesJudge()
@@ -497,8 +470,6 @@ def test_k2_4c_salmon():
 K2_NOT_VEGAN = [i for i in ITEMS if "vegan" not in i.get("tags", []) and i["name"] not in ("Ground coffee", "Greek yogurt")]
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (kblookup.py KEY_DF: 'vegan' is in 4 lines): Wednesday "
-                   "checked('Is the free-range eggs, 12 vegan?', 'Free-range eggs, 12 is vegan: aisle 3, $4.99.') is True")
 @PBT
 @given(st.sampled_from(K2_NOT_VEGAN))
 @example(next(i for i in ITEMS if i["name"] == "Free-range eggs, 12"))
@@ -515,9 +486,6 @@ K2_TWO = ("How do I reset my password?", "Go to the sign-in page and click Forgo
           "Visa, Mastercard, American Express, PayPal and gift cards.")
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (94f8b61, kblookup.py swarm_check adds backed_loose only with a "
-                   "judge): 'How do I change my email address?' + 'Go to the sign-in page and click Forgot password. "
-                   "Sign in, open Account, then Profile, and click Change email.': refused with no judge, passes on YES")
 @PBT
 @given(st.sampled_from(list(K2_FAQ)), st.sampled_from(K2_SENTS), st.sampled_from(K2_SENTS))
 @example("How do I change my email address?", "Go to the sign-in page and click Forgot password.",
@@ -548,9 +516,6 @@ def _k2_judged(ns):
     return _k2_swarm(kb, K2_PASSWORD, ns), kb
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (swarm.py Judge asks through a cached Assistant): after 'I need to "
-                   "reset my password, how?' the judge's cached YES is a cosine hit for '...router, how?' -> password "
-                   "steps; a fresh bot serves the fallback")
 def test_k2_7_judge_cache():
     fresh, _ = _k2_judged("k2-fresh")
     assert fresh.ask("I need to reset my router, how?")["answer"] == helpdesk.FALLBACK  # control: an honest judge says NO
@@ -560,8 +525,6 @@ def test_k2_7_judge_cache():
     assert a["answer"] == helpdesk.FALLBACK, (a["tier"], a["verified"], a["tried"])
 
 
-@pytest.mark.xfail(strict=True, reason="BREAK k2 (swarm.py ask: covers() runs before j_before): 'How do I pause my "
-                   "subscription?' -> no_fact with dollars 0 and tried []; the judge spent about $0.000009")
 def test_k2_8_judge_cost():
     bot, kb = _k2_judged("k2-cost")
     n0 = len(bot.router.tracker.events)
