@@ -173,3 +173,38 @@ Live, the real 30B fixed all three tasks, so nothing climbed. The demo 30B break
 - **Store misses (19):** "Where is the rice?" and "Where is the bread?" are close to both an aisle line and an item line, so the margin rule refuses them; opening-hours and vegan questions have no line the check can pin an answer to. Two kitchen-hours answers were served but graded a miss (the question says "now", the answer gives the hours).
 - "Low confidence" is the confidence gate on `crusoe-small` (logprobs on): the answer is dropped and the question climbs. No empty answer and no HTTP 429 happened in either run.
 - Not measured: repeat runs; a larger store set; the cache hit rate on a warm namespace.
+
+## Swarm run 4 on Crusoe only (2026-11-25 to 2026-12-01, fresh cache namespace per run)
+
+Sets: the 60 help-desk asks, the tester's old blind set (60, `bench/.scratch/swarm_c/blind_set.json`), its 20 store asks, and the 53 store asks. Runner: `bench/.scratch/swarm_a/run_4cd.py` (git-ignored). 4c and 4d are on head 0d5bbf1, at temperature 0 on every tier and the judge. Grader: gemma-4-31b with the tester's prompt; it grades "I don't know" on the 4 general-knowledge asks (egg, France, Shakespeare, sky) as a miss, so 56/60 is the help-desk maximum for a KB-only bot. 4a and 4b used the earlier smoke grader, which counted that fallback as right. `$ per 1,000` and `763B calls` include the judge's yes/no calls.
+
+| Run | Set | Asks | Right | Wrong | Miss | Free ($0) | 763B calls | $ per 1,000 |
+|---|---|---|---|---|---|---|---|---|
+| 4a | help desk | 60 | 58 | 0 | 2 | 45 | 3 | $0.07 |
+| 4a | blind | 60 | 56 | 0 | 4 | 13 | 9 | $0.19 |
+| 4a | store 53 | 53 | 47 | 0 | 6 | 31 | 5 | $0.11 |
+| 4b | help desk | 60 | 56 | **1** | 3 | 45 | 5 | $0.08 |
+| 4b | blind | 60 | 58 | 0 | 2 | 13 | 10 | $0.20 |
+| 4b | store 53 | 53 | 46 | 0 | 7 | 31 | 6 | $0.11 |
+| 4c | help desk | 60 | 56 | 0 | 4 | 43 | 0 | $0.04 |
+| 4c | blind | 60 | 59 | 0 | 1 | 17 | 4 | $0.12 |
+| 4c | blind store | 20 | 17 | 0 | 3 | 5 | 3 | $0.16 |
+| 4c | store 53 | 53 | 46 | 0 | 7 | 18 | 7 | $0.12 |
+| 4d | help desk | 60 | 56 | 0 | 4 | 43 | 2 | $0.05 |
+| 4d | blind | 60 | 60 | 0 | 0 | 17 | 4 | $0.11 |
+| 4d | blind store | 20 | 18 | 0 | 2 | 5 | 2 | $0.15 |
+| 4d | store 53 | 53 | 48 | 0 | 5 | 18 | 3 | $0.09 |
+
+- **4b's wrong answer:** "Is express shipping available to Canada?" got "Yes, we ship to Canada and express shipping is available; shipping to Canada takes 5 to 8 business days and express shipping is $14.99." (`cloud-deepseek`). It joins two entries. Fixed in code: one entry must back every sentence (`one_source`), checked before the judge on every serving path.
+- **Why 4a and 4b differed:** the tiers and the judge ran at the API's default temperature. `TopBackend` now sends temperature 0 unless the caller sets one. Crusoe still returns different wordings at temperature 0, so the check must accept every right wording.
+- **Help-desk misses in 4c and 4d:** only the 4 general-knowledge asks. Run 3's 58/60 used the old grader, which counted those fallbacks as right.
+- **Right answers the check refused in earlier attempts, fixed by cause:**
+  - "standard delivery", "delivery address" and "add an item": a question word counts as stated when an entry has it or a word close in meaning. A verb before "a/the/my" is not a thing.
+  - "...after the item reaches us": lower-case "us" is the pronoun, not the country "US".
+  - "We are closed on Sundays.": a short answer sits far in meaning from a long hours line. It passes the loose rule only word for word with a fact.
+- **Wrong answers closed in code on the way:**
+  - The real-model matrix found 1 of 380: the warranty answer was accepted for "Where is my order?". An extra source entry must now name a KB term of the question and share a number or day.
+  - "We are closed on Saturdays" (Saturday has hours) passed before. "closed on <day>" now needs the entry to say that day is closed.
+- **Wrong-entry matrices on head 0d5bbf1, real all-MiniLM-L6-v2:** help desk 0 of 380, store 0 of 1,640. The right store line is accepted for 39 of 41 items.
+- **Break tests:** `tests/test_props_swarm_break.py` from PR #13 passes 30 of 30 with `--runxfail`.
+- **Replay:** every past right answer in `bench/.scratch/swarm_a/` passes the code gates for the KB questions. 0 past wrong answers pass.
