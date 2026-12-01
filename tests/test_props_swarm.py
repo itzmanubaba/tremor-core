@@ -36,8 +36,10 @@ def test_cheapest_passing_candidate_is_served_and_a_rejected_one_never(candidate
 # ---- 3. joined-entry answers are never backed -------------------------------------------------------------------
 import re  # noqa: E402
 
-from skeleton.core.kblookup import (NOT_THINGS, QWORDS, KBLookup, Semantic, backed, joins_entries,  # noqa: E402
-                                    swarm_check, swarm_covered)
+from hypothesis import assume  # noqa: E402
+
+from skeleton.core.kblookup import (NOT_THINGS, QWORDS, KBLookup, Semantic, backed, content,  # noqa: E402
+                                    joins_entries, swarm_check, swarm_covered)
 from skeleton.core.demo import STOP  # noqa: E402
 
 FILLER = ["Open the Orders page and click the button.", "Support answers email within a day.",
@@ -74,6 +76,9 @@ def test_an_answer_joining_two_separate_entries_is_never_backed(a, b, n, m):
     lines = [e1, e2] + FILLER
     q, ans = f"Is the {a} plan offered with {b}?", f"Yes, the {a} plan comes with {b}: {n} dollars, {m} days."
     sem = Semantic(HashEmbedder(), lines, lines)
+    # premise: the two entries share no meaning. A hash bucket shared by an entry-1 word and an entry-2 word makes the
+    # fake embedder call them synonyms (the live embedder lets "delivery" stand for "shipping" the same way).
+    assume(not any(sem.near(w, content(e2) - content(e1)) for w in content(e1) - content(e2)))
     assert joins_entries(lines, q, ans)
     assert not backed(lines, q, ans)
     assert not sem.backed(q, ans) and not sem.backed_loose(q, ans)

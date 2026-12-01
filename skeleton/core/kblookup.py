@@ -52,18 +52,35 @@ def joins_entries(texts: list[str], question: str, answer: str = "", groups: dic
     - the question names two specific KB things no single entry states together ("express shipping" + "Canada");
     - the answer is not backed sentence by sentence by one entry (`one_source`).
     groups: combined entry -> its parts (all hours, all policies): their parts may back the sentences of one answer
-    together, and the combined text itself never backs anything. near(word) -> bool: a word no entry has is close in
-    meaning to one that some entry has (the embedder); None (demo, CI) means not close."""
+    together, and the combined text itself never backs anything. near(word, within=None) -> bool: a word is close in
+    meaning to one that some entry has, or to one of `within` (the embedder); None (demo, CI) means not close.
+    Words the question uses as verbs (`acts`) are not things; a thing an entry names by a synonym is in that entry."""
     groups = groups or {}
     if foreign_thing(texts, question, near):
         return True
     base = [t for i, t in enumerate(texts) if i not in groups]
-    key = key_things(base, question)
-    if len(key) >= 2 and not any(key <= content(t) for t in base):
+    key = key_things(base, question) - acts(question)
+    named = things(base)  # a thing's name must be in the entry itself ("Canada" is not "American")
+    if len(key) >= 2 and not any(all(_states(t, w, None if w in named else near) for w in key) for t in base):
         return True  # the question asks about things no one entry states together
     if not answer:
         return False
     return not one_source(texts, answer, question, groups)
+
+
+_ACT = re.compile(r"\b([a-z]+)\s+(?:a|an|the|my|your|our|this|that|these|those|its|their)\b", re.I)
+
+
+def acts(question: str) -> set[str]:
+    """Words the question uses as a verb: right before a/the/my... ("add an item", "edit my order"). They name an
+    action, not a thing, so two of them are not two things to join. Function words are dropped by key_things anyway."""
+    return {m.group(1).lower() for m in _ACT.finditer(question)}
+
+
+def _states(text: str, word: str, near=None) -> bool:
+    """The entry names this word, or (with an embedder) a word close in meaning ("delivery" in a "shipping" line)."""
+    ws = content(text)
+    return word in ws or bool(near and near(word, ws))
 
 
 _CLOCK = re.compile(r"\b\d{1,2}(:\d\d)?\s*(am|pm|a\.m\.|p\.m\.)|\b\d{1,2}:\d\d\b|\b(right now|now|currently|tonight)\b", re.I)
@@ -354,11 +371,12 @@ class Semantic:
             self._wv[w] = _unit(self.embedder.embed(w))
         return self._wv[w]
 
-    def near(self, word: str) -> bool:
-        """A word no entry has is close in meaning to a word some entry has (cosine >= NEAR_SIM)."""
+    def near(self, word: str, within: set[str] | None = None) -> bool:
+        """A word no entry has is close in meaning to a word some entry has (cosine >= NEAR_SIM).
+        within: compare only with these words (one entry's words) instead of every entry's."""
         try:
             v = self._word(word)
-            vocab = set().union(*(content(t) for t in self.texts))
+            vocab = within if within is not None else set().union(*(content(t) for t in self.texts))
             return any(sum(a * b for a, b in zip(v, self._word(x))) >= NEAR_SIM for x in vocab if not x.isdigit())
         except Exception:  # noqa: BLE001  no embedder: no synonyms
             return False
