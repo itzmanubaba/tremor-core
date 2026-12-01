@@ -50,7 +50,7 @@ def test_checked_refuses_regular_price_for_specials_items():
         a = bot.ask(q)
         assert a["cache_hit"] and a["tokens"] == 0 and a["tokens_saved"] > 0, q
     novel = bot.ask("Can I order a birthday cake?")  # the stub 30B has no answer: climbs, not cached
-    assert novel["tried"] == ["gpu-small", "cloud-deepseek"] and novel["verified"] is False
+    assert novel["tried"] == ["crusoe-small", "cloud-deepseek"] and novel["verified"] is False
     s = bot.stats()
     assert (s["cache_hits"], s["model_calls"], s["unverified"]) == (3, 2, 1)
 

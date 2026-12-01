@@ -122,12 +122,13 @@ def _match(prompt: str, need: float) -> str:
     return " ".join(tied)[:600]  # tied facts (the hours lines)
 
 
-DEMO_MODELS = {"gpu-small": lambda p: _match(p, 0.6),  # the 30B stand-in: a close match
-               "cloud-deepseek": lambda p: _match(p, 0.4) or "I don't know: a support agent will reply by email."}
+_SMALL = lambda p: _match(p, 0.6)  # the 30B stand-in: a close match  # noqa: E731
+_BIG = lambda p: _match(p, 0.4) or "I don't know: a support agent will reply by email."  # noqa: E731
+# Keyed for the default ladder (crusoe-small 30B, cloud-deepseek 763B) and the H200 30B (gpu-h200).
+DEMO_MODELS = {"crusoe-small": _SMALL, "gpu-h200": _SMALL, "gpu-small": _SMALL, "cloud-deepseek": _BIG}
 
 
-SWARM_DEMO_MODELS = {"crusoe-small": DEMO_MODELS["gpu-small"], "cloud-top": lambda p: _match(p, 0.5),
-                     "cloud-deepseek": DEMO_MODELS["cloud-deepseek"]}
+SWARM_DEMO_MODELS = {"crusoe-small": _SMALL, "cloud-top": lambda p: _match(p, 0.5), "cloud-deepseek": _BIG}
 
 
 def make_assistant(live: bool = False, kb: KnowledgeBase | None = None, no_gpu: bool = False,

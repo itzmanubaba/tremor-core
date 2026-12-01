@@ -41,7 +41,7 @@ Verify = Callable[[str], bool]
 class Config(BaseModel):
     mode: Literal["demo", "live"] = "demo"  # demo: stub models + in-memory cache, no keys. live: real tiers + Supabase
     namespace: str = "app"                  # cache rows of one app never answer another app
-    ladder: list[str] = ["gpu-small", "cloud-deepseek"]  # [[tiers]] names after the cache: 30B, then 763B
+    ladder: list[str] = ["crusoe-small", "cloud-deepseek"]  # [[tiers]] names after the cache: Crusoe 30B, then 763B (no GPU)
     chimera_config: str = ""                # live: path to chimera.toml ("" = $CHIMERA_CONFIG or the repo's)
     instructions: str = ""                  # put before the facts and the question in every model prompt
     max_tokens: int = 1024
@@ -240,10 +240,15 @@ def _tiers(cfg: Config) -> list[TierCfg]:
         ex = tomllib.loads((ROOT / "chimera.example.toml").read_text()).get("tiers", [])
         by_name = {**{t["name"]: TierCfg.model_validate(t) for t in ex}, **by_name}
     by_name.update({t["name"]: TierCfg.model_validate(t) for t in cfg.tiers})
-    missing = [n for n in cfg.ladder if n not in by_name]
+    ladder = list(cfg.ladder)
+    # The Modal H200 30B (gpu-h200) is the same model as the retired self-hosted 30B, ~100x faster, but it only
+    # exists when its URL is set. When MODAL_QWEN_URL is in the env and the tier is known, try it first.
+    if "gpu-h200" in by_name and "gpu-h200" not in ladder and os.environ.get("MODAL_QWEN_URL"):
+        ladder = ["gpu-h200", *ladder]
+    missing = [n for n in ladder if n not in by_name]
     if missing:
         raise KeyError(f"ladder names no [[tiers]] entry: {missing}")
-    return [by_name[n].model_copy(update={"enabled": True}) for n in cfg.ladder]
+    return [by_name[n].model_copy(update={"enabled": True}) for n in ladder]
 
 
 def _live_router(cfg: Config, tiers: list[TierCfg]):

@@ -163,12 +163,13 @@ def demo_30b(prompt: str) -> str:
     return " ".join(s[2] for s in top)
 
 
-DEMO_MODELS = {"gpu-small": demo_30b,
-               "cloud-deepseek": lambda p: "I don't know: the store guide does not cover that. "
-                                           "Please ask at the customer service desk."}
+_BIG = lambda p: ("I don't know: the store guide does not cover that. "  # noqa: E731
+                  "Please ask at the customer service desk.")
+# Keyed for the default ladder (crusoe-small 30B, cloud-deepseek 763B) and the H200 30B (gpu-h200).
+DEMO_MODELS = {"crusoe-small": demo_30b, "gpu-h200": demo_30b, "gpu-small": demo_30b, "cloud-deepseek": _BIG}
 
 
-SWARM_DEMO_MODELS = {"crusoe-small": demo_30b, "cloud-top": demo_30b, "cloud-deepseek": DEMO_MODELS["cloud-deepseek"]}
+SWARM_DEMO_MODELS = {"crusoe-small": demo_30b, "cloud-top": demo_30b, "cloud-deepseek": _BIG}
 
 
 def make_assistant(live: bool = False, catalog: Catalog | None = None, no_gpu: bool = False, swarm: bool = False,

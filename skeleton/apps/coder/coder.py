@@ -3,7 +3,7 @@
 ask a task -> Assistant.ask(task, context=files, verify=tests pass) -> show each step (tier, tokens, $) and the diff.
 The verify hook applies the edits to a temp copy of the repo and runs the test command there; a failing patch is
 never cached and the task climbs from the 30B to the 763B. The repo itself changes only with --apply.
-Edit parsing reuses apps/terminal/edits.py (text only, no model calls).
+Edit parsing uses skeleton/core/edits.py (text only, no model calls).
 """
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ import tempfile
 from dataclasses import dataclass, field
 
 from skeleton.core import Answer, Assistant, Config
+from skeleton.core.edits import parse_edits, plan, unified
 from chimera_core.tiers import AllTiersFailed
-from apps.terminal.edits import parse_edits, plan, unified
 
 HERE = pathlib.Path(__file__).resolve().parent
 CONFIG = HERE / "coder.toml"
@@ -148,13 +148,18 @@ def main(argv: list[str] | None = None) -> int:
     cls.add_argument("--live", action="store_true")
     cls.add_argument("--no-gpu", action="store_true", dest="no_gpu",
                      help="live but Crusoe 763B only; no GPU needed")
+    cls.add_argument("--run-id", dest="run_id", default="",
+                     help="tag appended to the cache namespace so a rehearsal starts fresh (student 1 pays again)")
+    cls.add_argument("--swarm", action="store_true",
+                     help="use the Crusoe swarm ladder (crusoe-small, cloud-top, cloud-deepseek); no GPU needed")
     args = ap.parse_args(argv)
     if args.cmd == "demo":
         from .demo import main as demo
         return demo()
     if args.cmd == "class":
         from .classroom import main as classroom
-        return classroom(args.live or args.no_gpu, args.students, no_gpu=args.no_gpu)
+        return classroom(args.live or args.no_gpu, args.students, no_gpu=args.no_gpu,
+                         run_id=args.run_id, swarm=args.swarm)
     cfg = {**_toml(), "mode": "live"} if (args.live or args.no_gpu) else CONFIG
     if args.no_gpu:
         cfg["ladder"] = ["cloud-deepseek"]

@@ -8,8 +8,8 @@ from skeleton.apps.coder.demo import DEMO_MODELS, run
 def test_demo_climbs_on_failed_tests_then_serves_from_cache():
     rows = run()
     first = {r["task"]: r for r in rows if r["pass"] == 1}
-    assert first["fix-add"]["tried"] == ["gpu-small", "cloud-deepseek"] and first["fix-add"]["climbs"] == 1
-    assert first["greet"]["tier"] == "gpu-small" and first["clamp"]["tier"] == "gpu-small"
+    assert first["fix-add"]["tried"] == ["crusoe-small", "cloud-deepseek"] and first["fix-add"]["climbs"] == 1
+    assert first["greet"]["tier"] == "crusoe-small" and first["clamp"]["tier"] == "crusoe-small"
     second = [r for r in rows if r["pass"] == 2]
     assert all(r["cache_hit"] and r["tokens"] == 0 and r["verified"] for r in second)
     assert all(r["verified"] for r in rows)

@@ -37,7 +37,8 @@
 const $ = (id) => document.getElementById(id);
 const usd = (x) => "$" + (x < 0.01 ? x.toFixed(6) : x.toFixed(4));
 const LABEL = { exact_cache: ["cache (exact)", "t-cache"], semantic_cache: ["cache (cosine)", "t-cache"],
-                "gpu-small": ["30B, self-hosted", "t-30b"], "cloud-deepseek": ["763B, Crusoe", "t-big"] };
+                "crusoe-small": ["30B, Crusoe", "t-30b"], "gpu-h200": ["30B, H200", "t-30b"],
+                "cloud-top": ["120B, Crusoe", "t-30b"], "cloud-deepseek": ["763B, Crusoe", "t-big"] };
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 function drawCurve(points) {

@@ -1,7 +1,8 @@
 # skeleton/apps/helpdesk: the whole app config. Keys never go here (they live in .env).
 mode = "demo"                         # demo: stub models, in-memory cache. live: chimera.toml tiers + Supabase
 namespace = "skeleton-helpdesk"
-ladder = ["gpu-small", "cloud-deepseek"]   # after the cache: self-hosted 30B, then the 763B
+ladder = ["crusoe-small", "cloud-deepseek"]   # after the cache: Crusoe 30B (Nemotron Lightning), then the 763B. No GPU needed.
+# gpu-small (the self-hosted V100 30B) is retired; set MODAL_QWEN_URL in .env to put the H200 30B (gpu-h200) ahead of the ladder.
 max_tokens = 250
 instructions = """You answer customer support tickets for the company below. Answer in at most three short sentences, using only the knowledge base below.
 Give the steps the knowledge base gives, and quote numbers (days, prices, phone numbers, hours) exactly as written.

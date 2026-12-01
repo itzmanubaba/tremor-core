@@ -250,11 +250,11 @@ class PgVectorCache:
                 continue
             text = rest[0] if rest else None
             score, via = sim, "raw"
-            if qn and text and sim >= floor:
+            if qn and text:
                 tn = normalize_prompt(text)
                 if tn == qn:
-                    ns = 1.0
-                elif tn:
+                    ns = 1.0  # same normalized prompt (e.g. "capital of france"): exact, free, so never floor-gated
+                elif tn and sim >= floor:  # re-embedding is the cost the floor guards; equality above is free
                     qv = qv or _norm(self._embedder.embed(qn))
                     ns = sum(a * b for a, b in zip(qv, _norm(self._embedder.embed(tn))))
                 else:

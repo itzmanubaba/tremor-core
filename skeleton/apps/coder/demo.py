@@ -46,7 +46,8 @@ def _stub(answers: dict[str, str]):
     return answer
 
 
-DEMO_MODELS = {"gpu-small": _stub(BAD), "cloud-deepseek": _stub(GOOD)}
+# Keyed for the default ladder (crusoe-small 30B) and the H200 30B (gpu-h200); the top tier is cloud-deepseek 763B.
+DEMO_MODELS = {"crusoe-small": _stub(BAD), "gpu-h200": _stub(BAD), "gpu-small": _stub(BAD), "cloud-deepseek": _stub(GOOD)}
 
 
 def make_repo(root: pathlib.Path, t: dict) -> pathlib.Path:

@@ -23,6 +23,18 @@ def test_consistent(a, b, ok):
     assert consistent(a, b) is ok
 
 
+@pytest.mark.parametrize("a,b,ok", [
+    # fix (2): an "explain it" ask needs more than a code-only cached answer, so it must not hit it.
+    ("Assignment 4: write fizzbuzz(n) in fizzbuzz.py",
+     "Assignment 4: write fizzbuzz(n) in fizzbuzz.py and explain it", False),
+    ("write fizzbuzz(n)", "write fizzbuzz(n) with comments", False),
+    ("write fizzbuzz(n) and explain it", "write fizzbuzz(n), explain it", True),  # both elaborate: still consistent
+    ("write fizzbuzz(n)", "write fizzbuzz(n)", True),  # neither elaborates
+])
+def test_explain_ask_is_not_consistent_with_code_only(a, b, ok):
+    assert consistent(a, b) is ok
+
+
 def test_semantic_cache_guard_turns_false_hit_into_miss():
     plain = SemanticCache(Same(), 0.9)
     guarded = SemanticCache(Same(), 0.9, guard=make_guard())

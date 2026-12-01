@@ -11,12 +11,67 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="skeleton-hero.css">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="world/world.css">
 <link rel="stylesheet" href="game/walk.css">
 </head>
 <body data-view="entrance">
 <a class="skip-link" href="#stage">Skip to content</a>
+
+<!-- Skeleton Crew hero: the first view. Static HTML so it shows before any script; the castle loads behind it. -->
+<section id="sk-hero" aria-label="Skeleton Crew: a free, cache-first LLM layer">
+  <div class="sk-wrap">
+    <div class="sk-top">
+      <p class="sk-eyebrow">Kiroween · Skeleton Crew</p>
+      <h1>Skeleton <span class="bone">Crew</span></h1>
+      <p class="sk-lede">A free, cache-first layer in front of the big models. Ask once, pay once. Ask it again, in any words, and the answer comes back for zero tokens.</p>
+      <p class="sk-apps-inline">Two apps built on it: <b>Coder</b> (a classroom) and <b>Help Desk</b> (customer support).</p>
+    </div>
+
+    <div class="sk-demo" id="sk-demo" aria-label="Capital of France: a cache miss, then a paraphrase cache hit">
+      <h2><span class="sk-skull" aria-hidden="true">💀</span> One question, two ways</h2>
+      <div class="sk-steps">
+        <div class="sk-step" id="sk-s1">
+          <span class="sk-icon" aria-hidden="true">🗝️</span>
+          <span class="sk-q">“So what is the capital of France?”<span class="sub" id="sk-a1"></span></span>
+          <span class="sk-badge miss" id="sk-b1">Miss · teacher answers</span>
+        </div>
+        <div class="sk-step" id="sk-s2">
+          <span class="sk-icon" aria-hidden="true">⚡</span>
+          <span class="sk-q">“Tell me the capital of France.”<span class="sub" id="sk-a2"></span></span>
+          <span class="sk-badge hit" id="sk-b2">Hit · 0 tokens</span>
+        </div>
+      </div>
+      <div class="sk-meters">
+        <div class="sk-meter"><div class="v" id="sk-rate">0%</div><div class="k">Cache hit rate</div></div>
+        <div class="sk-meter"><div class="v" id="sk-saved">$0.000000</div><div class="k">Saved vs big model</div></div>
+      </div>
+      <p class="sk-note" id="sk-note">The teacher (Crusoe 763B) answers the first ask and fills the cache. The second ask, worded differently, is a free hit.</p>
+    </div>
+
+    <div class="sk-cards">
+      <a class="sk-card" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/apps/coder">
+        <span class="tag">App 1 · Classroom</span>
+        <h3>Coder</h3>
+        <span class="stat" id="sk-coder-stat">92.7% cache hit rate</span>
+        <p>150 students, one assignment: the first pays a model, the rest get the checked answer for free.</p>
+      </a>
+      <a class="sk-card" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/apps/helpdesk">
+        <span class="tag">App 2 · Support</span>
+        <h3>Help Desk</h3>
+        <span class="stat" id="sk-help-stat">56 of 60 right, 0 wrong</span>
+        <p>Customer tickets answered only from the knowledge base, with the cache in front.</p>
+      </a>
+    </div>
+
+    <div class="sk-cta">
+      <button type="button" class="sk-enter" id="sk-enter">Walk into the castle</button>
+      <button type="button" class="sk-skip" id="sk-skip">or skip to the rooms</button>
+    </div>
+  </div>
+</section>
+<script src="skeleton-hero.js" defer></script>
 <div id="world" class="js-world" aria-label="The castle. Hold W to walk in, A and D or the mouse to look, E to open, M for the map."></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
