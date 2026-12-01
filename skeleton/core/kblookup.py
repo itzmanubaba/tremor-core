@@ -282,12 +282,13 @@ def matched_lines(lines: list[str], question: str, n: int = 3, drop: frozenset[s
 
 
 def backed(lines: list[str], question: str, answer: str, *, min_frac: float = 0.6,
-           drop: frozenset[str] = QWORDS) -> bool:
+           drop: frozenset[str] = QWORDS, near=None) -> bool:
     """Word overlap: the question has ONE best line, at least `min_frac` of the answer's content words are in that
     line, and no other line holds more of them. An answer drawn from another entry therefore fails.
+    near: the embedder's word test for foreign_thing (live: "package" is near "delivery").
     shortcut: two lines that match the question equally are a miss (safe, it climbs); no synonyms."""
     q, a = content(question, drop), content(answer, drop)
-    if not q or not a or joins_entries(lines, question, answer):
+    if not q or not a or joins_entries(lines, question, answer, near=near):
         return False
     qs = sorted(((len(q & content(x, drop)), i) for i, x in enumerate(lines)), reverse=True)
     if qs[0][0] == 0 or (len(qs) > 1 and qs[0][0] == qs[1][0]):
@@ -432,8 +433,12 @@ class Semantic:
             qc = self.candidates(question)
             if not qc:
                 return False
-            # shortcut: an entry that only shares facts with a candidate is not a source (it let "delete my account"
-            # back a refund question); the judge-free path now uses this rule too, so it must stay this narrow
+            # an entry that states the same facts as a candidate AND names everything the question names is a source
+            # too ("5 to 7 days" in the refund policy and the refund FAQ). Sharing facts alone is not enough: it let
+            # "delete my account" (30 days) back a refund question.
+            asked = content(question) - NOT_THINGS
+            qc = qc + [i for i in range(len(self.texts)) if i not in qc and asked <= content(self.texts[i])
+                       and any(agree(self._facts[i], self._facts[c]) for c in qc)]
             vs = self._vecs()[1]
             a = _unit(self.embedder.embed(answer))
         except Exception:  # noqa: BLE001
@@ -491,7 +496,7 @@ def swarm_check(lines: list[str], sem: "Semantic | None", judge, question: str, 
     if strict is None:  # embedder failed: words decide
         return backed(lines, question, answer)
     # the same structural test with or without a judge: a judge only narrows it, never widens it
-    if not (strict or backed(lines, question, answer) or sem.backed_loose(question, answer)):
+    if not (strict or backed(lines, question, answer, near=sem.near) or sem.backed_loose(question, answer)):
         return False
     if judge is None:
         return True
