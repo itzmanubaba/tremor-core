@@ -38,7 +38,7 @@ def test_warm_cache_answers_repeats_and_rewording_without_models():
         a = bot.ask(q)
         assert a["cache_hit"] and a["tokens"] == 0 and a["tokens_saved"] > 0, q
     novel = bot.ask("Why was my card charged twice?")  # not in the KB: climbs, served unverified, never cached
-    assert novel["tried"] == ["gpu-small", "cloud-deepseek"] and novel["verified"] is False
+    assert novel["tried"] == ["crusoe-small", "cloud-deepseek"] and novel["verified"] is False
     assert not bot.ask("Why was my card charged twice?")["cache_hit"]
 
 

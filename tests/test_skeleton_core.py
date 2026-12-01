@@ -10,7 +10,8 @@ def stubs(log, small="small answer", big="big answer"):
             log.append((name, prompt))
             return text(prompt) if callable(text) else text
         return fn
-    return {"gpu-small": tier("gpu-small", small), "cloud-deepseek": tier("cloud-deepseek", big)}
+    # the default ladder is crusoe-small (Crusoe 30B) then cloud-deepseek (763B); both are cloud tiers
+    return {"crusoe-small": tier("crusoe-small", small), "cloud-deepseek": tier("cloud-deepseek", big)}
 
 
 def test_cache_answers_repeat_without_a_model_call():
@@ -18,7 +19,7 @@ def test_cache_answers_repeat_without_a_model_call():
     bot = Assistant({"namespace": "t1"}, demo_models=stubs(log))
     first = bot.ask("What is the capital of France?")
     again = bot.ask("What is the capital of France?")
-    assert first["tier"] == "gpu-small" and not first["cache_hit"] and first["tokens"] > 0
+    assert first["tier"] == "crusoe-small" and not first["cache_hit"] and first["tokens"] > 0
     assert again["cache_hit"] and again["tier"] == "exact_cache" and again["tokens"] == 0 and again["tried"] == []
     assert again["dollars_saved"] > 0 and len(log) == 1
     s = bot.stats()
@@ -30,7 +31,7 @@ def test_failed_verify_climbs_one_tier_and_is_never_cached():
     bot = Assistant({"namespace": "t2"}, demo_models=stubs(log, small="wrong", big="right"),
                     verify=lambda a: a == "right")
     a = bot.ask("fix the bug")
-    assert a["tier"] == "cloud-deepseek" and a["verified"] is True and a["tried"] == ["gpu-small", "cloud-deepseek"]
+    assert a["tier"] == "cloud-deepseek" and a["verified"] is True and a["tried"] == ["crusoe-small", "cloud-deepseek"]
     assert [s["verified"] for s in a["steps"]] == [False, True] and a["dollars"] > 0 and a["dollars_saved"] == 0
     b = bot.ask("fix the bug")
     assert b["cache_hit"] and b["answer"] == "right"  # the failing 30B answer was not stored
@@ -47,7 +48,7 @@ def test_top_tier_failing_verify_is_served_marked_unverified():
 def test_empty_answer_climbs_in_the_pool():
     bot = Assistant({"namespace": "t4"}, demo_models=stubs([], small=""))
     a = bot.ask("hard question")
-    assert a["tier"] == "cloud-deepseek" and a["tried"] == ["gpu-small", "cloud-deepseek"]
+    assert a["tier"] == "cloud-deepseek" and a["tried"] == ["crusoe-small", "cloud-deepseek"]
 
 
 def test_cached_answer_that_fails_verify_goes_to_the_models():
@@ -58,7 +59,7 @@ def test_cached_answer_that_fails_verify_goes_to_the_models():
     good["v"] = False
     a = bot.ask("q")
     assert a["steps"][0]["cache"] == "shared" and a["steps"][0]["verified"] is False
-    assert [s["tier"] for s in a["steps"]] == ["exact_cache", "gpu-small", "cloud-deepseek"]
+    assert [s["tier"] for s in a["steps"]] == ["exact_cache", "crusoe-small", "cloud-deepseek"]
 
 
 def test_knowledge_reaches_models_but_only_its_version_keys_the_cache():
@@ -91,7 +92,8 @@ def test_every_call_emits_standard_telemetry():
     bot.ask("hello")
     bot.ask("hello")
     ev = bot.router.tracker.events
-    assert [e.tier_used for e in ev] == ["gpu", "exact_cache"]
+    # crusoe-small is a cloud tier, so tier_used maps to "top" (gpu-small, now retired, mapped to "gpu")
+    assert [e.tier_used for e in ev] == ["top", "exact_cache"]
     for e in ev:
         for k in ("tier_used", "tokens_saved", "acceptance_rate_alpha", "latency_ms", "dollars_saved"):
             assert hasattr(e, k)

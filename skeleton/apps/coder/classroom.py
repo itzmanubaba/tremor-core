@@ -138,38 +138,63 @@ def demo_models(big: bool):
     return lambda p: _coding(p, big) if "FILE: " in p else _summary(p)
 
 
-DEMO_MODELS = {"gpu-small": demo_models(False), "cloud-deepseek": demo_models(True)}
+# Small tiers run the 30B stub (its fizzbuzz is off by one, so the task climbs); the top tier runs the 763B stub.
+# Keyed for both the default ladder (gpu-small, cloud-deepseek) and the swarm ladder (crusoe-small, cloud-top,
+# cloud-deepseek), so --swarm works in demo mode without a network.
+DEMO_MODELS = {"gpu-small": demo_models(False), "crusoe-small": demo_models(False), "cloud-top": demo_models(False),
+               "cloud-deepseek": demo_models(True)}
 
 
 # ---- one class ------------------------------------------------------------------------------------------
 class Classroom:
     """One shared cache for the whole class: an assignment bot (the coder) and a reading bot."""
 
-    def __init__(self, live: bool = False, root: pathlib.Path | None = None, no_gpu: bool = False) -> None:
+    def __init__(self, live: bool = False, root: pathlib.Path | None = None, no_gpu: bool = False,
+                 run_id: str = "", swarm: bool = False) -> None:
         base = tomllib.loads(CONFIG.read_text())
         mode: dict = {"mode": "live"} if live else {}
         if no_gpu:
             mode["ladder"] = ["cloud-deepseek"]
-        self.coder_bot = Assistant({**base, **mode, "namespace": "skeleton-class-code"}, demo_models=DEMO_MODELS)
-        self.read_bot = Assistant({**base, **mode, "namespace": "skeleton-class-read", "instructions": SUMMARY_RULES,
+        if swarm:
+            from skeleton.core.swarm import SWARM_LADDER
+            mode["ladder"] = SWARM_LADDER  # cache -> crusoe-small -> cloud-top -> cloud-deepseek (no GPU)
+        # run_id keeps each demo rehearsal in its own cache section, so student 1 always pays and the rest hit.
+        tag = f":{run_id}" if run_id else ""
+        code_ns, read_ns = f"skeleton-class-code{tag}", f"skeleton-class-read{tag}"
+        self.swarm = swarm
+        code = Assistant({**base, **mode, "namespace": code_ns}, demo_models=DEMO_MODELS)
+        self.coder_bot = self._wrap(code) if swarm else code
+        self.read_bot = Assistant({**base, **mode, "namespace": read_ns, "instructions": SUMMARY_RULES,
                                    "max_tokens": 400}, demo_models=DEMO_MODELS)
         self._tmp = None if root else tempfile.TemporaryDirectory(prefix="skeleton-class-")
         self.root = root or pathlib.Path(self._tmp.name)
         self.repos: dict[str, pathlib.Path] = {}
 
-    def repo(self, name: str) -> pathlib.Path:
-        """The starter repo every student gets (same files, so the same cache section)."""
-        if name not in self.repos:
-            a, r = ASSIGNMENTS[name], self.root / name
-            r.mkdir(parents=True, exist_ok=True)
-            (r / a["file"]).write_text(a["starter"])
-            (r / "check.py").write_text(a["tests"])
-            self.repos[name] = r
-        return self.repos[name]
+    @staticmethod
+    def _wrap(bot):
+        """Wrap the coder Assistant in the Crusoe swarm ladder. A failed patch is never served or cached."""
+        from skeleton.core.swarm import Swarm
+        return Swarm(bot, fallback="")
 
-    def ask(self, item: str, question: str) -> dict:
+    def repo(self, name: str, variant: str = "") -> pathlib.Path:
+        """The starter repo a student gets. variant="" is the shared starter (same files, same cache section).
+        A non-empty variant writes a MODIFIED starter file, so its context differs and the cache cannot leak
+        one student's answer to another whose file is different (the cache key includes the file text)."""
+        key = f"{name}:{variant}" if variant else name
+        if key not in self.repos:
+            a, r = ASSIGNMENTS[name], self.root / key.replace(":", "_")
+            r.mkdir(parents=True, exist_ok=True)
+            starter = a["starter"]
+            if variant:  # a different comment in the starter: same task, different file text
+                starter = starter.replace("Assignment", f"# {variant}\n    # Assignment", 1)
+            (r / a["file"]).write_text(starter)
+            (r / "check.py").write_text(a["tests"])
+            self.repos[key] = r
+        return self.repos[key]
+
+    def ask(self, item: str, question: str, variant: str = "") -> dict:
         if item in ASSIGNMENTS:
-            return Coder(self.repo(item), [ASSIGNMENTS[item]["file"]], f"{PY} check.py",
+            return Coder(self.repo(item, variant), [ASSIGNMENTS[item]["file"]], f"{PY} check.py",
                          assistant=self.coder_bot).ask(question).answer
         src = text(item)
         return self.read_bot.ask(question, context=src, verify=lambda s: summary_ok(s, src))
@@ -211,14 +236,27 @@ def line(who: str, a: dict) -> str:
             f"saved ${a['dollars_saved']:.6f}  {a['latency_ms']:>6.0f} ms  {ok}")
 
 
-def main(live: bool = False, students: int = 5, no_gpu: bool = False) -> int:
-    room = Classroom(live, no_gpu=no_gpu)
+def headline(s: dict, students: int) -> str:
+    """The one line a demo audience reads: how many students, how few model calls, dollars saved."""
+    uncached = s["dollars"] + s["dollars_saved"]  # what every student paying the top tier would have cost
+    pct = round(100 * s["dollars_saved"] / uncached) if uncached else 0
+    return (f"{students} students -> {s['model_calls']} model call{'s' if s['model_calls'] != 1 else ''} "
+            f"| ${s['dollars']:.6f} actual vs ${uncached:.6f} uncached ({pct}% saved)")
+
+
+def main(live: bool = False, students: int = 5, no_gpu: bool = False, run_id: str = "", swarm: bool = False) -> int:
+    room = Classroom(live, no_gpu=no_gpu, run_id=run_id, swarm=swarm)
     try:
         for item, (a_name, q) in {"assignment": ("a3-palindrome", ASSIGNMENTS["a3-palindrome"]["questions"][0][0]),
                                   "reading": ("paper", READINGS["paper"]["questions"][0][0])}.items():
             print(f"\n{item}: \"{q}\" asked by {students} students")
             for i in range(1, students + 1):
                 print(line(f"student {i}", room.ask(a_name, q)))
+        # one student edited their starter file: a different file means a different cache key, so they pay too
+        # (the cache never leaks one student's answer to another whose file differs).
+        a = room.ask("a3-palindrome", ASSIGNMENTS["a3-palindrome"]["questions"][0][0], variant="own notes")
+        print("\nstudent with a modified starter file (cache stays isolated):")
+        print(line("student X", a))
         print("\nother wording, then a really different question:")
         for a_name, q in (("a3-palindrome", "Please write is_palindrome(s) in palindrome.py, assignment 3"),
                           ("paper", "Can you summarize this paper?"),
@@ -226,9 +264,11 @@ def main(live: bool = False, students: int = 5, no_gpu: bool = False) -> int:
             a = room.ask(a_name, q)
             print(f"  \"{q}\"\n{line('', a)}")
         s = room.stats()
-        print(f"\n{s['questions']} questions: {s['cache_hits']} from the cache ({s['hit_rate'] * 100:.0f}%), "
+        print(f"\n{headline(s, students)}  ({'live' if live else 'demo: stub models'}"
+              f"{', swarm ladder' if swarm else ''})")
+        print(f"{s['questions']} questions: {s['cache_hits']} from the cache ({s['hit_rate'] * 100:.0f}%), "
               f"{s['model_calls']} model calls, {s['tokens_saved']:,} tokens kept off the 763B, "
-              f"saved ${s['dollars_saved']:.6f}  ({'live' if live else 'demo: stub models'})")
+              f"saved ${s['dollars_saved']:.6f}")
     finally:
         room.close()
     return 0
