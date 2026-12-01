@@ -101,8 +101,8 @@ def test_judge_wire_splits_system_sets_temperature_0_and_keeps_top_logprobs(monk
     monkeypatch.setattr(CrusoeBackend, "_post", fake_post)
     st._install_judge_wire()
     be = TopBackend("deepseek-ai/DeepSeek-V4.1-Flash", api_key="test", base_url="http://test")
-    be.complete("plain call", 5)  # not a judge call: untouched
-    assert "temperature" not in sent[-1] and len(sent[-1]["messages"]) == 1
+    be.complete("plain call", 5)  # not a judge call: untouched (TopBackend's own default temperature 0, one message)
+    assert sent[-1]["temperature"] == 0 and "logprobs" not in sent[-1] and len(sent[-1]["messages"]) == 1
     st._TL.judge = True
     try:
         assert be.complete(f"SYS{st.SPLIT}USER", 1) == "m"

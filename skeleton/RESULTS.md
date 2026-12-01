@@ -142,3 +142,69 @@ Live, the real 30B fixed all three tasks, so nothing climbed. The demo 30B break
 - Held: one `Assistant` serves all three apps. Each app is a TOML file, one knowledge hook and one verify hook.
 - Held, live: a class asking the same assignments and readings got 92.7% of its 150 questions from the cache, in 162 ms (p50), with 0 wrong cache answers. Spend was $0.0007 against about $0.026 if every question had gone to the 763B. The help desk got 86.0% of 200 tickets, with 0 wrong; model tokens per ticket fell from 1,208 to 373. The store got 86.0% of 200, with 0 wrong.
 - Failed: few reworded questions reached their seed's answer at cosine 0.97 (help desk 8, store 4). Questions the knowledge base or catalog cannot answer pay a 30B and a 763B call every time. Answers that quote the support phone number are never cached (privacy scrub). One check false-rejected a numbered list (fixed after the run). Single run, no repeats.
+
+## Swarm on Crusoe only (2026-11-24, no GPU, one run each, no repeats)
+
+`skeleton/bench/swarm_smoke.py`: the 60 help-desk asks and 40 coder asks of `vs_pybot.py`, plus 53 store asks (14 seed questions twice, their rewordings, the novel ones), each app in a fresh cache namespace. Order: rules and KB lookup ($0, no model), the shared cache, then Nemotron 3.5 Lightning 30B (`crusoe-small`), gpt-oss-120b (`cloud-top`), DeepSeek V4.1 Flash 763B (`cloud-deepseek`). The first answer that passes the app's check is served; if none does, a fixed "I don't know" is served. Help-desk and store answers are graded by gemma-4-31b (not a ladder model); coder answers by running the unit tests. Rows: `bench/.scratch/swarm_a/` (git-ignored).
+
+- **Run 1:** the check and the KB match used shared words only. Small talk matched only a bare "thanks".
+- **Run 2:** small talk with a short tail gets the small-talk reply. The KB match and the check also use meaning: the cache's all-MiniLM-L6-v2 embedder (live) ranks the KB entries, an FAQ answer is served straight only at cosine >= 0.84 with 0.2 over the second entry and the cache guard's agreement, and an answer is accepted only when it is closest to the same entry the question picked. Word overlap is now stricter too (the answer must come from the question's single best line). Without the embedder (demo, CI) word overlap decides alone. On this KB, with the real model, 0 of 380 wrong-entry answers (help desk) and 0 of 1,640 (store) were accepted, and 10 of 15 reworded help-desk questions were accepted.
+
+| App | Run | Asks | Right | Wrong | Miss | Free ($0, no model) | Cache hits ($0) | 763B calls | $ per 1,000 asks | Climb reasons |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Help desk | 1 (words only) | 60 | 57 | 1 | 2 | 36 (13 rules, 23 KB lookup) | 1 | 13 | $0.12 | failed check 16, low confidence 15 |
+| Help desk | 2 (meaning + words) | 60 | 54 | 0 | 6 | 38 | 0 | 14 | $0.12 | failed check 17, low confidence 14 |
+| Help desk | 3 (meaning + facts) | 60 | 58 | 0 | 2 | 38 | 1 | 10 | $0.10 | failed check 13, low confidence 14 |
+| Store | 2 (meaning + words) | 53 | 34 | 0 | 19 | 17 | 6 | 20 | $0.19 | failed check 21, low confidence 27 |
+| Store | 3 (meaning + facts) | 53 | 42 | 0 | 11 | 17 | 9 | 14 | $0.15 | failed check 17, low confidence 23 |
+| Coder | 1 | 40 | 40 | 0 | 0 | 0 | 9 | 0 | $0.01 | low confidence 4 |
+
+- **Run 3** changed two causes, not strings, and kept every threshold (0.84 / 0.2 for an answer served straight; 0.40 / 0.15 for the question's entry; 0.50 / 0.05 for the answer's):
+  1. *The margin looks at facts.* A runner-up entry inside the margin is ignored when its facts agree with the best entry's: they share a kind of fact (numbers, weekdays) and, for each shared kind, one fact set holds the other ("aisle 5" in two entries, "5 to 7 days" inside a longer policy). A runner-up with different prices, aisles or hours, or with no facts at all, still means "not sure". The cosine never decides agreement. An answer must also state only numbers and weekdays found in the question's entries.
+  2. *Structured facts are entries.* Built from the data: all support hours as one entry and all policies as one entry (help desk); all opening hours as one entry and one entry per dietary tag listing its items with aisle and price (store). An answer from one part (one hours line) is backed when the question picks the whole entry. Item entries are asked for by name, so "vegan options" is not an item.
+- **Wrong-entry matrices, real all-MiniLM-L6-v2, run 3:** help desk, every FAQ question with every other FAQ answer: **0 of 380 accepted**; also every FAQ question with every policy and hours line as the answer: 0 of 140. Store, "Where do I find <item>?" with every other item's line: **0 of 1,640 accepted**; the right line was accepted for 40 of 41 items. (Run 2: 0 and 0; the matrices were rerun after each change.)
+- **Misses left:** help desk 2: "Can I return an item I already used?" and "Can I pay with Bitcoin?" get the fallback; the KB has no fact for either, so the fallback is the right answer (the judge counts it as a miss). Store 11: bread, eggs, avocados and salmon (on special today, so the lookup refuses and the models' answers cite a special the KB entries do not hold in one place), "Is there a soup today?", and "Is the kitchen open now?" (the answer gives the hours, the judge wants the current time).
+- Tests: offline, fake embedders. Agreeing near-duplicates pass; near-duplicates with different prices, different aisles, or no facts are refused; a combined entry backs its parts and nothing else.
+
+(The store was not run in run 1. The coder was not rerun: its check is the unit tests, which did not change.)
+
+- **Run 2: wrong went from 1 to 0, misses went up from 2 to 6.** Run 1's one wrong ("thanks, that helped!") is fixed. The stricter check turns away answers it cannot tie to the question's own entry, so some right answers now end as "I don't know" (return policy, "Are you open Sundays?", "How long do refunds take?"). A miss is better than a wrong answer. 763B calls did not fall (13 to 14): rewordings of policy and hours questions still climb every tier and fail the check.
+- **A first attempt at run 2 had 3 wrong on the store** (`bench/.scratch/swarm_a/run2a_*.jsonl`): "How much is the salmon?" and "How much are avocados?" were answered from the KB lookup with the regular price, while both are on special that day. Fixed: an item named in today's specials is no longer served by the lookup (test added). That attempt is not in the table.
+- **Store misses (19):** "Where is the rice?" and "Where is the bread?" are close to both an aisle line and an item line, so the margin rule refuses them; opening-hours and vegan questions have no line the check can pin an answer to. Two kitchen-hours answers were served but graded a miss (the question says "now", the answer gives the hours).
+- "Low confidence" is the confidence gate on `crusoe-small` (logprobs on): the answer is dropped and the question climbs. No empty answer and no HTTP 429 happened in either run.
+- Not measured: repeat runs; a larger store set; the cache hit rate on a warm namespace.
+
+## Swarm run 4 on Crusoe only (2026-11-25 to 2026-12-01, fresh cache namespace per run)
+
+Sets: the 60 help-desk asks, the tester's old blind set (60, `bench/.scratch/swarm_c/blind_set.json`), its 20 store asks, and the 53 store asks. Runner: `bench/.scratch/swarm_a/run_4cd.py` (git-ignored). 4c and 4d are on head 0d5bbf1, at temperature 0 on every tier and the judge. Grader: gemma-4-31b with the tester's prompt; it grades "I don't know" on the 4 general-knowledge asks (egg, France, Shakespeare, sky) as a miss, so 56/60 is the help-desk maximum for a KB-only bot. 4a and 4b used the earlier smoke grader, which counted that fallback as right. `$ per 1,000` and `763B calls` include the judge's yes/no calls.
+
+| Run | Set | Asks | Right | Wrong | Miss | Free ($0) | 763B calls | $ per 1,000 |
+|---|---|---|---|---|---|---|---|---|
+| 4a | help desk | 60 | 58 | 0 | 2 | 45 | 3 | $0.07 |
+| 4a | blind | 60 | 56 | 0 | 4 | 13 | 9 | $0.19 |
+| 4a | store 53 | 53 | 47 | 0 | 6 | 31 | 5 | $0.11 |
+| 4b | help desk | 60 | 56 | **1** | 3 | 45 | 5 | $0.08 |
+| 4b | blind | 60 | 58 | 0 | 2 | 13 | 10 | $0.20 |
+| 4b | store 53 | 53 | 46 | 0 | 7 | 31 | 6 | $0.11 |
+| 4c | help desk | 60 | 56 | 0 | 4 | 43 | 0 | $0.04 |
+| 4c | blind | 60 | 59 | 0 | 1 | 17 | 4 | $0.12 |
+| 4c | blind store | 20 | 17 | 0 | 3 | 5 | 3 | $0.16 |
+| 4c | store 53 | 53 | 46 | 0 | 7 | 18 | 7 | $0.12 |
+| 4d | help desk | 60 | 56 | 0 | 4 | 43 | 2 | $0.05 |
+| 4d | blind | 60 | 60 | 0 | 0 | 17 | 4 | $0.11 |
+| 4d | blind store | 20 | 18 | 0 | 2 | 5 | 2 | $0.15 |
+| 4d | store 53 | 53 | 48 | 0 | 5 | 18 | 3 | $0.09 |
+
+- **4b's wrong answer:** "Is express shipping available to Canada?" got "Yes, we ship to Canada and express shipping is available; shipping to Canada takes 5 to 8 business days and express shipping is $14.99." (`cloud-deepseek`). It joins two entries. Fixed in code: one entry must back every sentence (`one_source`), checked before the judge on every serving path.
+- **Why 4a and 4b differed:** the tiers and the judge ran at the API's default temperature. `TopBackend` now sends temperature 0 unless the caller sets one. Crusoe still returns different wordings at temperature 0, so the check must accept every right wording.
+- **Help-desk misses in 4c and 4d:** only the 4 general-knowledge asks. Run 3's 58/60 used the old grader, which counted those fallbacks as right.
+- **Right answers the check refused in earlier attempts, fixed by cause:**
+  - "standard delivery", "delivery address" and "add an item": a question word counts as stated when an entry has it or a word close in meaning. A verb before "a/the/my" is not a thing.
+  - "...after the item reaches us": lower-case "us" is the pronoun, not the country "US".
+  - "We are closed on Sundays.": a short answer sits far in meaning from a long hours line. It passes the loose rule only word for word with a fact.
+- **Wrong answers closed in code on the way:**
+  - The real-model matrix found 1 of 380: the warranty answer was accepted for "Where is my order?". An extra source entry must now name a KB term of the question and share a number or day.
+  - "We are closed on Saturdays" (Saturday has hours) passed before. "closed on <day>" now needs the entry to say that day is closed.
+- **Wrong-entry matrices on head 0d5bbf1, real all-MiniLM-L6-v2:** help desk 0 of 380, store 0 of 1,640. The right store line is accepted for 39 of 41 items.
+- **Break tests:** `tests/test_props_swarm_break.py` from PR #13 passes 30 of 30 with `--runxfail`.
+- **Replay:** every past right answer in `bench/.scratch/swarm_a/` passes the code gates for the KB questions. 0 past wrong answers pass.
