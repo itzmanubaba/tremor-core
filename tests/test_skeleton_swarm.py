@@ -419,6 +419,31 @@ def test_a_thing_no_entry_names_is_never_backed_by_a_nearby_entry():
     assert kb.checked("How do I reset my password?", PASSWORD)
 
 
+def test_an_entry_sharing_no_fact_never_joins_the_question_cluster():
+    """Two fact-free entries "agree" on nothing: the warranty answer ("pick the order") never backs "Where is my
+    order?" (the real-model wrong-entry matrix found it at 219ec15)."""
+    kb = helpdesk.KnowledgeBase().attach(BagEmbedder())
+    faq = {e["q"]: e["a"] for e in kb.data["faq"]}
+    sem = kb.semantic()
+    warranty = faq["Do you offer a warranty?"]
+    assert not sem.backed_loose("Where is my order?", warranty)
+    assert not kb.checked("Where is my order?", warranty)
+    assert kb.checked("Where is my order?", faq["Where is my order?"])
+
+
+def test_the_pronoun_us_is_not_the_country_us():
+    """"after the item reaches us" must not need the "We ship to the US" entry; "the US" still names the country."""
+    from skeleton.core.kblookup import content, one_source
+    assert "us" not in content("after the item reaches us") and "usa" in content("We ship to the US and Canada.")
+    texts = ["How do I get a refund? Refunds go back to the original payment method within 5 to 7 business days "
+             "after the item reaches our warehouse.", "Do you ship abroad? We ship to the US and Canada only."]
+    q = "What is your refund policy?"
+    assert one_source(texts, "Refunds go back to the original payment method within 5 to 7 business days after "
+                             "the item reaches us.", q)
+    assert not one_source(texts, "Refunds go back to the original payment method within 5 to 7 business days, "
+                                 "and we ship to the US.", q)
+
+
 def test_store_refuses_a_diet_tag_the_item_lacks_and_a_sale_item_at_full_price():
     import datetime as dt
     c = store.Catalog(today=dt.date(2026, 11, 26))  # Thursday: Bananas at 0.99 per kg

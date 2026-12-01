@@ -19,8 +19,13 @@ from skeleton.core.demo import words
 QWORDS = frozenset({"where", "when", "what", "how", "much", "which", "who", "why", "long"})
 
 
+_COUNTRY_US = re.compile(r"\b(?:USA|US)\b|\bU\.S\.(?:A\.)?")
+
+
 def content(text: str, drop: frozenset[str] = QWORDS) -> set[str]:
-    return set(words(text)) - drop
+    """Content words. "US" (upper case) is the country, kept as "usa"; lower-case "us" is the pronoun and names no
+    thing ("after the item reaches us" must not need the "We ship to the US" entry)."""
+    return set(words(_COUNTRY_US.sub("USA", text))) - drop - {"us"}
 
 
 KEY_DF = 3  # a word in at most this many entries names a specific thing ("express", "canada", "paypal")
@@ -454,9 +459,17 @@ class Semantic:
             # an entry that states the same facts as a candidate AND names everything the question names is a source
             # too ("5 to 7 days" in the refund policy and the refund FAQ). Sharing facts alone is not enough: it let
             # "delete my account" (30 days) back a refund question.
+            # The question must name a KB term (a word in at most IMPORT_DF entries, "refund"), not only a word most
+            # entries use ("order"), and "states the same facts" means a shared number or day (two fact-free entries
+            # "agree" on nothing). Without both, the warranty entry ("pick the order", "2-year") backed "Where is my
+            # order?" through the order entry's "1 to 2 business days".
             asked = content(question) - NOT_THINGS
-            qc = qc + [i for i in range(len(self.texts)) if i not in qc and asked <= content(self.texts[i])
-                       and any(agree(self._facts[i], self._facts[c]) for c in qc)]
+            df = [sum(w in content(t) for t in self.texts) for w in asked]
+            if not any(0 < n <= IMPORT_DF for n in df):
+                asked = None
+            qc = qc + [i for i in range(len(self.texts)) if asked and i not in qc and asked <= content(self.texts[i])
+                       and any(agree(self._facts[i], self._facts[c])
+                               and any(self._facts[i][k] & self._facts[c][k] for k in ("num", "day")) for c in qc)]
             vs = self._vecs()[1]
             a = _unit(self.embedder.embed(answer))
         except Exception:  # noqa: BLE001
