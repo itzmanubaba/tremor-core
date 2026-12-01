@@ -22,15 +22,15 @@ Flow: EARS requirements (`.kiro/specs/chimera-speculative-os/requirements.md`, R
 "Up to": Hypothesis stops early on duplicate or filtered inputs. Whole property suite: about 4 s. Chi-square uses a seeded rng and a critical value of 28 (df 3, p about 4e-6), so it does not flake.
 The accept ratio `min(1, p/q)` and the residual are inline in `verify_tree`; P10 and P11 check them through their output (support and distribution). P10's residual test restates the arithmetic, so it guards the formula, not the code.
 
-## Failures found (4), all kept as `xfail(strict=True)`
-Strict: when the owner fixes one, the test XPASSes, fails the run, and the marker must be removed.
+## Failures found (4), first kept as `xfail(strict=True)`, now all fixed
+These were found as strict xfails. Each has since been fixed and its marker removed; `tests/test_props_*.py` has no xfail today and the whole property suite passes (77 tests on dev `aab6a68`, verified 2026-12-01).
 
 | # | File and property | Shrunk counterexample | Fixed |
 |---|---|---|---|
-| 1 | `cache/exact_cache.py` `prompt_hash`: different (namespace, prompt) pairs get different keys (R1.5) | namespace `a`, prompt `b\x00c` vs namespace `a\x00b`, prompt `c`: same key. Low risk: namespaces are tenant ids. Fix: length-prefix the namespace. | no |
-| 2 | `ladder.py` `generate`: an answer whose check failed is not cached (R6.4) | `conf=0.0`, mid `ok`, `check=lambda t: False`, prompt `a#`: the top answer is never checked and is cached. The pool path (`router.py`) is correct. | no |
-| 3 | `cache/guard.py` `consistent(a, a)` is true (R1.6) | `What is Python's GIL`: the entity `python's` keeps the apostrophe, the word set strips it, so the prompt rejects itself. A semantic hit on a repeated possessive prompt is dropped by the guard. | no |
-| 4 | `memory/safety.py` `scrub`: no Luhn-valid card remains (R7.1) | `00000000000000` + `_` (15 zero digits, then an underscore): `\b` does not match next to `_` or a letter, so `card_4111...` stays. | no |
+| 1 | `cache/exact_cache.py` `prompt_hash`: different (namespace, prompt) pairs get different keys (R1.5) | namespace `a`, prompt `b\x00c` vs namespace `a\x00b`, prompt `c`: same key. | yes, PR #4 (length-prefix the namespace) |
+| 2 | `ladder.py` `generate`: an answer whose check failed is not cached (R6.4) | `conf=0.0`, mid `ok`, `check=lambda t: False`, prompt `a#`: the top answer is cached unchecked. | yes, PR #5 (run the check, cache only on a pass) |
+| 3 | `cache/guard.py` `consistent(a, a)` is true (R1.6) | `What is Python's GIL`: `python's` keeps the apostrophe, the word set strips it, so the prompt rejects itself. | yes, PR #3 (one apostrophe rule for both word sets) |
+| 4 | `memory/safety.py` `scrub`: no Luhn-valid card remains (R7.1) | `00000000000000` + `_`: `\b` does not match next to `_`, so the card stays. | yes, PR #2 (digit lookarounds instead of `\b`) |
 
 Not found by 200 examples each: email, API key, JWT, DB URL and spaced or dashed cards next to punctuation; idempotence of scrub; risk score range, token rule, monotonic verbs; memory refusing unverified answers; tenant-scoped purge; pool and ladder tier order; telemetry sign; stats and chat shapes.
 

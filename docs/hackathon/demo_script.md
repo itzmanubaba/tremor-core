@@ -1,65 +1,52 @@
-# Demo video script: 2 minutes 45 seconds
+# Demo video script: Skeleton Crew — target 2:45, strictly under 3:00
 
-For the Kiroween 2026 YouTube upload (must be under 3 minutes, public). Every number on screen comes from the file named in its row. Say the numbers exactly as written.
-
-The recorded cut (`site/docs/demo_cut.mp4`) uses a newer shot list with the same pitch: cache hit, FizzBuzz on the 30B, a climb to the 763B, the bill, the Workshop. Its narration and timings are in `site/docs/demo_video.md`. Read that one over the recorded cut.
+For the Kiroween 2026 YouTube upload (must be public and under 3 minutes). Every number on screen comes from the file named in its row. Say the numbers exactly as written, and spell them as words in the narration.
 
 ## Before you record
 
-1. `make web`, then open `http://127.0.0.1:8765` in Chrome at 1280x720.
-2. Have the GPU tunnel up (`make gpu-keep`) so the 30B answers. Do not show the terminal that starts it: it holds a host name.
-3. Seed the cache once with the question used in shot 3. Ask it one time before recording, so the shot shows a cache hit.
-4. Open these files in tabs, zoomed so one table fills the screen: `bench/results_company_cost.md`, `bench/results_spec_modal.md`, `docs/prd/monthly_cost.png`, `docs/prd/spec_speed.png`.
-5. Hide `.env`, the shell history and any window that shows a host, an IP, a port or a key path.
-6. A scratch folder with a 2-file project and one failing test for `chimera code` (shot 5). The same project as in `bench/results_backend_v2.md`, item 3, works.
+1. `make web`, then open `http://127.0.0.1:8765` in Chrome at 1280x720. The Skeleton Crew hero is the first view (`site/docs/skeleton_hero.md`).
+2. Seed the Capital-of-France cache once before recording, so shot 1 shows the MISS then the HIT (the hero animates both from `site/demo.json`).
+3. A scratch classroom for the coder: the demo set in `skeleton/apps/coder/classroom.py` (5 students, one assignment).
+4. The help desk running on `127.0.0.1:8766` (`.venv/bin/python -m skeleton.apps.helpdesk`).
+5. Open these files in tabs, zoomed so one table fills the screen: `skeleton/RESULTS.md`, `docs/research/swarm_vs_pybot.md`, `bench/results_spec_modal.md`, and the `.kiro/` tree.
+6. Hide `.env`, the shell history and any window showing a host, an IP, a port or a key path.
 
-## Shot list
+## Shot list and timing
 
-| # | Time | Screen | Do or type | Number on screen | Source |
+| # | Time | Screen | Do | Number on screen | Source |
 |---|---|---|---|---|---|
-| 1 | 0:00-0:12 | Castle landing (painted moon, gates, Count Cuspid) | nothing; let the bats fly | title "CHIMERA" | `site/` |
-| 2 | 0:12-0:30 | Castle walk | hold **W**: gates open, drive, gold door, Great Hall | none | `site/game/` |
-| 3 | 0:30-0:50 | Great Hall, chat with the Count | press **T**, type `Write FizzBuzz in Python`, Enter; read the trace | tier `cache`, about 0.1 s, 0 tokens | `bench/results_company_cost.md` (WARM median 112 ms) |
-| 4 | 0:50-1:05 | Observatory (Halloween dashboard) | walk to the Observatory door, press **E** | tokens saved, dollars saved, calls by tier | live `/api/stats` |
-| 5 | 1:05-1:30 | Terminal | `bin/chimera code -m "fix the failing test" --yes` in the scratch project, run it twice | run 1: 30B, 227 tokens; run 2: bank, 0 tokens, $0 | `bench/results_backend_v2.md` (item 3) |
-| 6 | 1:30-1:55 | `docs/prd/monthly_cost.png`, then the h = 30% table in `bench/results_company_cost.md` | point at the GPT-5.5 row, then the 763B row | 62% to 87% saved vs GPT-5.5; at 100k a day the 763B row says -607% | `bench/results_company_cost.md` |
-| 7 | 1:55-2:15 | `docs/prd/spec_speed.png`, then the Phase A summary in `bench/results_spec_modal.md` | point at EAGLE-3, then the two-box rows | same box EAGLE-3 162.2 tok/s, 1.80x; two boxes 0.09x to 0.27x | `bench/results_spec_modal.md` |
-| 8 | 2:15-2:32 | Kiro: `.kiro/` tree, `.kiro/specs/chimera-speculative-os/design.md` section 5, `docs/handoff/property-tests.md` | scroll the 4 bug rows | 39 property tests, 4 bugs found, all fixed | `docs/handoff/property-tests.md`, `bench/results_backend_v2.md` |
-| 9 | 2:32-2:45 | Castle landing again | nothing | repo URL and the pitch as a caption | `docs/hackathon/submission.md` |
+| 1 | 0:00-0:35 | Front-page hero (Capital of France) | let it animate: MISS -> teacher fills cache -> HIT | hit rate 0% -> 50%, 0 tokens on the hit, dollars saved | `site/docs/skeleton_hero.md`, `site/demo.json` |
+| 2 | 0:35-1:25 | Terminal: coder classroom | run the 5-student class | student 1 pays one model call, tests pass; students 2-5 served from the cache, 0 tokens; a modified file misses | `skeleton/RESULTS.md` (92.7% of 150, 0 wrong) |
+| 3 | 1:25-2:00 | Help desk web UI (8766) | ask a KB question, then a reworded one, then a trivia question it refuses | 56 of 60 right, 0 wrong; 763B calls 5 vs 39; $0.070 vs $0.148 | `docs/research/swarm_vs_pybot.md` |
+| 4 | 2:00-2:35 | `bench/results_spec_modal.md`, Phase A table | point at the same-box EAGLE-3 row, then the cross-box rows | same box EAGLE-3 162.2 tok/s = 1.80x; cross-box 0.09x to 0.27x | `bench/results_spec_modal.md` |
+| 5 | 2:35-2:45 | `.kiro/` tree + `docs/handoff/property-tests.md` | scroll specs, hooks, the 4 PBT bug rows | 7 specs, hooks, property tests found 4 bugs, all fixed | `docs/handoff/property-tests.md` |
 
-## Narration (about 380 words, read at a calm pace)
+## Narration (spell numbers as words; read at a calm pace)
 
-**Shot 1 (0:00).** "Companies pay a frontier model for every coding call. Even FizzBuzz. This is CHIMERA. It answers each call at the cheapest place that gets it right."
+**Shot 1 — front page (0:00).** "This is Skeleton Crew. One small skeleton answers every question at the cheapest place that gets it right. Watch. I ask for the capital of France. Nobody has asked yet, so it is a miss: the big teacher model answers and fills a shared cache. I ask again, worded differently. Now it is a cache hit, in about a tenth of a second, for zero tokens and zero dollars. The first asker pays once; everyone after is free."
 
-**Shot 2 (0:12).** "The whole app is one page. You walk in like a movie. Hold W. The gates open. Every room behind these doors shows live numbers from the router."
+**Shot 2 — App one, School Assignments (0:35).** "App one is a classroom coding helper. A whole class gets the same assignment. The first student's code is written by a model and checked by running the tests. Once the tests pass, the answer is cached. Students two through five ask the same thing and get the checked answer for zero tokens. Live, a class of one hundred fifty student questions took only fourteen model calls: ninety-two point seven percent came from the cache, with zero wrong answers. And a student who changes the file gets a fresh model call, because the tests are re-run every time before a cached patch is served."
 
-**Shot 3 (0:30).** "I ask the Count for FizzBuzz. Someone asked this before. So the answer comes from our shared cache, in about a tenth of a second. Zero tokens. No model was called. In three repeats, 58 or 59 of 60 repeat questions came from the cache, with zero wrong answers."
+**Shot 3 — App two, Help Desk (1:25).** "App two is a help-desk assistant on the web. It answers only from the company knowledge base. A direct question is answered for free by the rules-and-lookup layer. A reworded question still finds the answer. A trivia question it does not know, it refuses, rather than make something up. On sixty help-desk questions it got fifty-six right with zero wrong — the four it misses are general trivia a help desk should refuse. Against the old cloud ladder it cut calls to the big model from thirty-nine down to five across one hundred eighty questions, and the cost from fourteen point eight cents down to seven cents per thousand."
 
-**Shot 4 (0:50).** "The Observatory is the dashboard. It counts tokens and dollars kept off the big model, per tier, per call."
+**Shot 4 — Modal speculative decoding (2:00).** "We also tested multi-stage speculative decoding on Modal GPUs, as a proof. A small model drafts tokens and a big model checks them. Inside the big model's own box, the EAGLE-3 method ran the two-hundred-thirty-five-billion model at one hundred sixty-two tokens a second, one point eight times faster than the big model alone. But drafting from a separate box lost badly: between about nine and twenty-seven percent of the big model's own speed, because every round pays a network trip. So speculative decoding only helps when the drafter lives inside the big box."
 
-**Shot 5 (1:05).** "This is chimera code, our terminal coding agent. First run: a self-hosted 30B fixes the bug, and the tests pass. Same task again: the fix comes from our bank of solved problems. It is served only after it passes the tests again. Zero tokens. Zero dollars."
-
-**Shot 6 (1:30).** "Here is the money. Against GPT-5.5, a 30B on rented H200s saves 62 to 87 percent a month, if 3 in 10 calls are repeats. Now the loss. Against a cheap big model, the 763B on Crusoe, at 100 thousand calls a day we cost more, not less. And our 30B gets about 1 in 10 coding tasks wrong. Tests have to catch those. And on our own old V100, tuned, the 30B answers a coding task in under 3 seconds, 9 times in 10."
-
-**Shot 7 (1:55).** "We also tested speculative decoding on Modal. A small model drafts, a big model checks. With the drafter on its own box, it was 4 to 12 times slower. Inside the big model's own box, EAGLE-3 made the 235B 1.8 times faster. So we keep it in one box."
-
-**Shot 8 (2:15).** "We built this with Kiro. Seven specs, six hooks, four custom agents, an MCP server and a Power. Property tests from the specs found four real bugs. All four are fixed."
-
-**Shot 9 (2:32).** "Stop paying a frontier model for FizzBuzz. We prove it with tests. CHIMERA, for Kiroween 2026."
+**Shot 5 — Kiro (2:35).** "We built this with Kiro: steering, seven specs, save hooks, custom agents, an MCP server and property tests. Those property tests, written from the specs, found four real bugs in the cache and the safety scrub. All four are fixed. Skeleton Crew: one skeleton, two apps, zero wrong answers. For Kiroween twenty twenty-six."
 
 ## Numbers to check before upload
 
 | Said on screen | File | Line to look for |
 |---|---|---|
-| about 0.1 s from cache | `bench/results_company_cost.md` | WARM p50 112 ± 4 ms |
-| 58 or 59 of 60, zero wrong | `bench/results_company_cost.md` | WARM cache hits 58.7 ± 0.6 |
-| 227 tokens, then 0 tokens and $0 | `bench/results_backend_v2.md` | Item 3 table |
-| 62% to 87% vs GPT-5.5 | `bench/results_company_cost.md` | h = 30% table |
-| 763B costs more at 100k a day | `bench/results_company_cost.md` | -607% (h = 30%), -611% (h = 0) |
-| about 1 in 10 wrong | `bench/results_company_cost.md` | 31 of 301 failed |
-| own V100, under 3 s, 9 in 10 | `bench/results_akash_tuning.md` | tuned 30B, 270/301, p50 2.7 s |
-| 4x to 12x slower, two boxes | `bench/results_spec_modal.md` | Phase A verdict, point 1 |
-| EAGLE-3 1.80x | `bench/results_spec_modal.md` | `a235_big_eagle_q3_235b`, 162.2 tok/s |
-| 4 bugs found, all fixed | `docs/handoff/property-tests.md`, `bench/results_backend_v2.md` | item 4 |
+| 0 tokens on the France cache hit | `site/demo.json` | `chat.examples[0]`, dollars_saved 1.043e-5, 14 tokens kept off |
+| 92.7% of 150, 0 wrong | `skeleton/RESULTS.md` | Coder class row: 139 of 150, 14 model calls |
+| 56 of 60 right, 0 wrong | `docs/research/swarm_vs_pybot.md` | "Help desk right >= 56/60: PASS" |
+| 763B calls 5 vs 39; $0.070 vs $0.148 | `docs/research/swarm_vs_pybot.md` | "All four sets together (180 asks)" |
+| EAGLE-3 162.2 tok/s, 1.80x | `bench/results_spec_modal.md` | Phase A: "Same box: EAGLE-3 head" |
+| cross-box 0.09x to 0.27x | `bench/results_spec_modal.md` | Phase A cross-box rows |
+| 4 bugs found, all fixed | `docs/handoff/property-tests.md` | "Failures found (4) ... now all fixed" |
 
-If the live trace in shot 3 or 5 shows a different number, say the number on screen. Do not read the script number over it.
+If the live trace shows a different number, say the number on screen. Do not read the script number over it.
+
+## Note on an older recorded cut
+
+An earlier recorded cut (`site/docs/demo_cut.mp4`, narration in `site/docs/demo_video.md`) follows the older CHIMERA shot list (castle walk, FizzBuzz cache hit). This script is the current Skeleton Crew cut; record to this one.

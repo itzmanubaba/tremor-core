@@ -6,4 +6,4 @@ Built and measured: `bench/distill/`, `bench/results_distill.md`.
 - [x] 2. Check that Ollama on the Akash box can serve a LoRA adapter (R2)
 - [x] 3. Train on the Akash box (R2)
 - [x] 4. Evaluate adapter vs base (R3)
-- [x] 5. `bench/results_lora.md` (R4)
+- [x] 5. Results file (R4). Corrected 2026-12-01: the file is `bench/results_distill.md` (pass fell 92.2% -> 88.3%, a loss), not `bench/results_lora.md` which does not exist.

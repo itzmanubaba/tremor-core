@@ -1,4 +1,5 @@
 """Config loading, CLI ask output, and an MCP stdio round trip, all with fake backends."""
+import io
 import json
 import pathlib
 import subprocess
@@ -89,6 +90,27 @@ class _LlamaStub(BaseHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+
+def test_hook_interceptor_never_blocks_a_save_when_router_import_fails(monkeypatch, capsys):
+    """PostFileSave shield must exit 0 even if the deferred router import fails (no deps/venv/config).
+
+    The import of `common` is done inside main()'s try. Force it to raise (standing in for a
+    missing pydantic/chimera_core or an unbuilt venv) and a build/generate error too; both must
+    be swallowed and the exit code stay 0, or the hook would block a file save.
+    """
+    sys.path.insert(0, str(APP))
+    import hook_interceptor  # noqa: E402
+
+    monkeypatch.setattr(sys, "argv", ["hook_interceptor.py", "--mode=post-save", "--prefer-local-kv"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO("diff --git a/x b/x\n+print(1)\n"))
+    monkeypatch.setitem(sys.modules, "common", None)  # `from common import ...` -> ImportError
+    assert hook_interceptor.main() == 0
+    assert "chimera hook" in capsys.readouterr().err
+
+    # empty diff returns 0 without importing anything
+    monkeypatch.setattr(sys, "stdin", io.StringIO("   \n"))
+    assert hook_interceptor.main() == 0
 
 
 def test_mcp_stdio_tools_list_and_call_round_trip(tmp_path):
