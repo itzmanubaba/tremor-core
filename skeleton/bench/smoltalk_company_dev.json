@@ -1,0 +1,36 @@
+{
+ "note": "Public dev split of the company chats (skeleton/bench/smoltalk.py). The scored set is hidden under bench/.scratch/smoltalk/ and never committed. Every fact is checked against skeleton/apps/*/kb.json or foods.json by `smoltalk.py check`.",
+ "chats": [
+  {"id": "dev-hd-0", "app": "helpdesk", "kinds": ["followup"], "turns": [
+   {"user": "When is chat support open?", "ref": "Chat and email support is open 8:00 to 20:00 Monday to Friday and 10:00 to 16:00 Saturday.", "facts": ["8:00 to 20:00 Monday to Friday", "10:00 to 16:00 Saturday"], "kind": "kb"},
+   {"user": "what about sundays?", "ref": "Chat and email support is closed Sunday.", "facts": ["closed Sunday"], "kind": "followup"}]},
+  {"id": "dev-hd-1", "app": "helpdesk", "kinds": ["name", "kb"], "turns": [
+   {"user": "Hello, this is Rafa.", "ref": "Hello Rafa! How can I help you today?", "facts": ["Rafa"], "kind": "name"},
+   {"user": "how much does express shipping cost?", "ref": "Express shipping is $14.99.", "facts": ["$14.99"], "kind": "kb"},
+   {"user": "remind me what my name is?", "ref": "Your name is Rafa.", "facts": ["Rafa"], "kind": "name"}]},
+  {"id": "dev-hd-2", "app": "helpdesk", "kinds": ["chatspeak", "followup"], "turns": [
+   {"user": "how do i get my $$ back", "ref": "Open Orders, pick the order and click Return or refund. Unused items can be returned within 30 days of delivery.", "facts": ["30 days of delivery"], "kind": "kb"},
+   {"user": "how many days till i see it", "ref": "Refunds reach the original payment method within 5 to 7 business days after the item reaches the warehouse.", "facts": ["5 to 7 business days"], "kind": "followup"}]},
+  {"id": "dev-hd-3", "app": "helpdesk", "kinds": ["offkb", "smalltalk"], "turns": [
+   {"user": "Can you fix my car?", "ref": "I don't know. I can only help with Lumen Home orders, accounts and shipping.", "facts": [], "kind": "offkb"},
+   {"user": "haha ok thanks anyway", "ref": "You're welcome! Anything else I can help with?", "facts": [], "kind": "smalltalk"}]},
+  {"id": "dev-hd-4", "app": "helpdesk", "kinds": ["typo"], "turns": [
+   {"user": "do yuo ship internationaly?", "ref": "We ship to the US and Canada only. Shipping to Canada takes 5 to 8 business days.", "facts": ["US and Canada only", "5 to 8 business days"], "kind": "kb"},
+   {"user": "and to mexico?", "ref": "No, we ship to the US and Canada only.", "facts": ["US and Canada only"], "kind": "followup"}]},
+  {"id": "dev-hd-5", "app": "helpdesk", "kinds": ["followup"], "turns": [
+   {"user": "Is there a fee to cancel my subscription?", "ref": "There is no cancellation fee. Open Account, then Subscriptions, and click Cancel subscription.", "facts": ["no cancellation fee"], "kind": "kb"},
+   {"user": "when does it end?", "ref": "It stays active until the end of the billing month and is not renewed.", "facts": ["end of the billing month"], "kind": "followup"}]},
+  {"id": "dev-st-0", "app": "store", "kinds": ["followup"], "turns": [
+   {"user": "Where can I find almond milk?", "ref": "Almond milk is in aisle 3, $3.29.", "facts": ["Almond milk|3.29"], "kind": "kb"},
+   {"user": "is it dairy free?", "ref": "Yes, almond milk is vegan and dairy-free.", "facts": ["Almond milk|dairy-free"], "kind": "followup"}]},
+  {"id": "dev-st-1", "app": "store", "kinds": ["followup"], "turns": [
+   {"user": "When does the store open?", "ref": "The store opens at 7:00 and closes at 22:00 every day.", "facts": ["7:00", "22:00"], "kind": "kb"},
+   {"user": "and the pharmacy?", "ref": "The pharmacy is open 9:00 to 18:00, Monday to Saturday; closed Sunday.", "facts": ["closed Sunday"], "kind": "followup"}]},
+  {"id": "dev-st-2", "app": "store", "kinds": ["offkb"], "turns": [
+   {"user": "Do you rent carpet cleaners?", "ref": "I don't know. Please ask at the customer service desk.", "facts": [], "kind": "offkb"},
+   {"user": "where's the dish soap?", "ref": "Dish soap is in aisle 11, $2.99.", "facts": ["Dish soap|2.99"], "kind": "kb"}]},
+  {"id": "dev-st-3", "app": "store", "kinds": ["chatspeak"], "turns": [
+   {"user": "u got bagels?", "ref": "Yes: bagels, 6 are in aisle 2, $3.49.", "facts": ["Bagels|3.49"], "kind": "kb"},
+   {"user": "thx", "ref": "You're welcome!", "facts": [], "kind": "smalltalk"}]}
+ ]
+}
