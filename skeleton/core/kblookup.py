@@ -218,10 +218,13 @@ def one_source(texts: list[str], answer: str, question: str = "", groups: dict[i
         if len(p) < min_words and not any(fs.values()) and not terms and not key:
             continue  # "Yes." names nothing; "That includes PayPal." names a thing: checked
         ok, strong = set(), set()
+        shut = _closed_days(s)
         for i in base:
             # "used" is stated by "unused" (its negation): the entry names the same thing
             if not all(w in ents[i] or "un" + w in ents[i] for w in terms | key) or not comp <= pairs[i]:
                 continue
+            if not shut <= _closed_days(texts[i]):
+                continue  # "closed on Saturday" from a line that gives Saturday hours
             for u, uf, ut in units[i]:
                 if (p & u and len(p & (u | asked)) >= min_frac * len(p)
                         and all(fs[k] <= uf[k] for k in fs) and not _free_vs_price(s, key, units[i])):
@@ -229,7 +232,7 @@ def one_source(texts: list[str], answer: str, question: str = "", groups: dict[i
                     if len(p & u) >= GROUP_FRAC * len(p):
                         strong.add(i)
         for c, parts in groups.items():  # a list drawn from a combined entry's parts, each fact by its part's label
-            if (not (terms | key) <= ents[c] or not comp <= _bigrams(texts[c])
+            if (not (terms | key) <= ents[c] or not comp <= _bigrams(texts[c]) or not shut <= _closed_days(texts[c])
                     or len(p & (ents[c] | asked)) < min_frac * len(p)):
                 continue
             pf = {j: facts(texts[j]) for j in parts}
@@ -246,6 +249,14 @@ def one_source(texts: list[str], answer: str, question: str = "", groups: dict[i
     # parts of one combined entry (each hours line) may back one sentence each, when each sentence is its part nearly
     # word for word: "That includes phone support" after the chat hours is a join, not a list of parts
     return any(all(strong & (set(parts) | {c}) for _, strong in sources) for c, parts in groups.items())
+
+
+_CLOSED = re.compile(r"\bclosed\s+(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b", re.I)
+
+
+def _closed_days(text: str) -> set[str]:
+    """Days a text says are closed ("closed Sunday", "closed on Sundays")."""
+    return {d.lower() for d in _CLOSED.findall(text)}
 
 
 def _free_vs_price(sentence: str, key: set[str], units) -> bool:
@@ -475,9 +486,14 @@ class Semantic:
         except Exception:  # noqa: BLE001
             return False
         sim, best = max((sum(x * y for x, y in zip(a, v)), i) for i, v in enumerate(vs))
-        if sim < a_sim or best not in qc:
+        if best not in qc:
             return False
-        return self._one_entry_covers(qc, facts(answer))
+        mine = facts(answer)
+        # a short answer sits far in meaning from a long entry ("We are closed on Sundays." vs the whole hours line):
+        # below a_sim it passes only word for word, every content word and at least one fact in that one entry
+        if sim < a_sim and not (any(mine.values()) and content(answer) - FUNCTION_WORDS <= content(self.texts[best])):
+            return False
+        return self._one_entry_covers(qc, mine)
 
     def _one_entry_covers(self, qc: list[int], mine: dict) -> bool:
         """ONE entry in the cluster states every fact in `mine`. Prevents joined-entry claims like

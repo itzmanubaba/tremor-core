@@ -431,6 +431,15 @@ def test_an_entry_sharing_no_fact_never_joins_the_question_cluster():
     assert kb.checked("Where is my order?", faq["Where is my order?"])
 
 
+def test_a_short_hours_answer_passes_word_for_word_and_a_closed_day_must_be_closed_in_the_entry():
+    from skeleton.core.kblookup import one_source
+    kb = helpdesk.KnowledgeBase().attach(BagEmbedder())
+    assert kb.checked("Are you open Sundays?", "We are closed on Sundays.")
+    assert not kb.checked("Are you open Saturdays?", "We are closed on Saturdays.")  # the line gives Saturday hours
+    hours = ["Hours, chat: 8:00 to 20:00 Monday to Friday, 10:00 to 16:00 Saturday, closed Sunday."]
+    assert one_source(hours, "Chat is closed on Sunday.") and not one_source(hours, "Chat is closed on Saturday.")
+
+
 def test_the_pronoun_us_is_not_the_country_us():
     """"after the item reaches us" must not need the "We ship to the US" entry; "the US" still names the country."""
     from skeleton.core.kblookup import content, one_source
