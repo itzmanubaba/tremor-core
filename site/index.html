@@ -21,11 +21,15 @@
 
 <!-- Skeleton Crew hero: the first view. Static HTML so it shows before any script; the castle loads behind it. -->
 <section id="sk-hero" aria-label="Skeleton Crew: a free, cache-first LLM layer">
+  <!-- top-right live callouts: fire on each cache hit (hero loop and the self-serve demo). Always on. -->
+  <div class="sk-callouts" id="sk-callouts" aria-live="polite" aria-label="Live demo callouts"></div>
+
   <div class="sk-wrap">
     <div class="sk-top">
       <p class="sk-eyebrow">Kiroween · Skeleton Crew</p>
       <h1>Skeleton <span class="bone">Crew</span></h1>
-      <p class="sk-lede">A free, cache-first layer in front of the big models. Ask once, pay once. Ask it again, in any words, and the answer comes back for zero tokens.</p>
+      <p class="sk-lede">Everyone asks the same thing, a hundred different ways. Why burn a GPU for it?</p>
+      <p class="sk-payoff">We spot the same question in new words, answer it from storage for <b>zero tokens</b>, and save the GPU for the hard ones.</p>
       <p class="sk-apps-inline">Two apps built on it: <b>Coder</b> (a classroom) and <b>Help Desk</b> (customer support).</p>
     </div>
 
@@ -50,18 +54,68 @@
       <p class="sk-note" id="sk-note">The teacher (Crusoe 763B) answers the first ask and fills the cache. The second ask, worded differently, is a free hit.</p>
     </div>
 
+    <!-- self-serve: a visitor rewords a question and watches it get recognized as the same one and answered from cache. -->
+    <div class="sk-try" id="sk-try" aria-label="Try it yourself: reword a question and see the cache recognize it">
+      <h2><span class="sk-skull" aria-hidden="true">🎃</span> Try it yourself</h2>
+      <p class="sk-try-lead">Reword one of these in your own words. We match it to a question we have already answered and reply from storage — no model call.</p>
+      <div class="sk-chips">
+        <button type="button" class="sk-chip" data-q="Tell me the capital of France.">“Tell me the capital of France.”</button>
+        <button type="button" class="sk-chip" data-q="Please write is_palindrome(s) in palindrome.py, assignment 3">“Write is_palindrome(s) for assignment 3”</button>
+      </div>
+      <form class="sk-form" id="sk-form" autocomplete="off">
+        <input type="text" id="sk-input" class="sk-input" maxlength="160"
+               placeholder="e.g. what city is France's capital?  or  can you code is_palindrome?"
+               aria-label="Your reworded question">
+        <button type="submit" class="sk-ask">Ask</button>
+      </form>
+      <div class="sk-result" id="sk-result" hidden>
+        <div class="sk-result-head">
+          <span class="sk-result-badge" id="sk-result-badge"></span>
+          <span class="sk-result-match" id="sk-result-match"></span>
+        </div>
+        <p class="sk-result-answer" id="sk-result-answer"></p>
+        <p class="sk-result-meta" id="sk-result-meta"></p>
+      </div>
+      <p class="sk-try-note">Demo match on the static page: the two questions above are already in the cache, so your reworded ask is recognized and served from the saved trace in <code>demo.json</code> (no live backend). The live app uses the real embedder + router. Numbers are real; nothing is faked.</p>
+    </div>
+
+    <!-- architecture reuse: one shared core, many apps. Each node links to its real folder on dev. -->
+    <div class="sk-reuse" id="sk-reuse" aria-label="One shared core, many apps">
+      <h2><span class="sk-skull" aria-hidden="true">🦴</span> One core, many apps</h2>
+      <p class="sk-reuse-lead">All of these are the <b>same</b> core — the free rules, the knowledge-base lookup, the paraphrase cache and the test gate. Each app adds only a thin config: two hooks, <code>knowledge()</code> and <code>verify()</code>. Open any folder to check it in the repo.</p>
+      <div class="sk-tree">
+        <a class="sk-node core" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/core" target="_blank" rel="noopener noreferrer">
+          <span class="sk-node-tag">Shared core</span>
+          <span class="sk-node-name">skeleton/core</span>
+          <span class="sk-node-sub">rules · KB lookup · paraphrase cache · test gate</span>
+        </a>
+        <div class="sk-branch" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="sk-apps">
+          <a class="sk-node app" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/apps/coder" target="_blank" rel="noopener noreferrer">
+            <span class="sk-node-tag">App 1</span><span class="sk-node-name">Coder</span><span class="sk-node-sub">classroom · 92.7% hit</span>
+          </a>
+          <a class="sk-node app" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/apps/helpdesk" target="_blank" rel="noopener noreferrer">
+            <span class="sk-node-tag">App 2</span><span class="sk-node-name">Help Desk</span><span class="sk-node-sub">support · 86% hit</span>
+          </a>
+          <a class="sk-node app" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/apps/store" target="_blank" rel="noopener noreferrer">
+            <span class="sk-node-tag">Bonus</span><span class="sk-node-name">Store</span><span class="sk-node-sub">shopper · 86% hit</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
     <div class="sk-cards">
       <a class="sk-card" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/apps/coder">
         <span class="tag">App 1 · Classroom</span>
         <h3>Coder</h3>
         <span class="stat" id="sk-coder-stat">92.7% cache hit rate</span>
-        <p>150 students, one assignment: the first pays a model, the rest get the checked answer for free.</p>
+        <p>150 students, one assignment: the first pays a model, the rest get the checked answer for free. 0 wrong.</p>
       </a>
       <a class="sk-card" href="https://github.com/manvendersingh21/tremor-core/tree/dev/skeleton/apps/helpdesk">
         <span class="tag">App 2 · Support</span>
         <h3>Help Desk</h3>
-        <span class="stat" id="sk-help-stat">56 of 60 right, 0 wrong</span>
-        <p>Customer tickets answered only from the knowledge base, with the cache in front.</p>
+        <span class="stat" id="sk-help-stat">86% cache hit rate, 0 wrong</span>
+        <p>200 support tickets answered from the knowledge base, with the cache in front.</p>
       </a>
     </div>
 
