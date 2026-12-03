@@ -23,6 +23,8 @@ export const PLAN = {
 };
 /* The hall's doors, in the order the tour and the map use. side: -1 left wall, 1 right wall, 0 the far wall. */
 export const SLOTS = [
+  { room: 'classroom', side: -1, z: -33 },
+  { room: 'helpdesk', side: 1, z: -33 },
   { room: 'observatory', side: -1, z: -37 },
   { room: 'crypt', side: -1, z: -43 },
   { room: 'ladder', side: -1, z: -49 },
