@@ -30,6 +30,7 @@
     const ROOMS = window.ROOMS || [];
     const W3 = await (window.World3DReady || Promise.reject(new Error('no 3D')));
     const { SLOTS, PLAN, railZ, railS, S_HALL, S_END } = W3;
+    const CHAR_AHEAD = 3.4;   // the visitor walks this many metres ahead of the camera, so you always see him
     const ORDER = SLOTS.map((s) => s.room);
     const rank = (id) => { const k = ORDER.indexOf(id); return k < 0 ? 99 : k; };
     const doors = ROOMS.map((r) => ({ id: r.id, title: r.title, sub: r.door, art: r.art || 'room-' + r.id, clip: r.clip })).filter((d) => ORDER.includes(d.id)).sort((a, b) => rank(a.id) - rank(b.id));
@@ -55,7 +56,8 @@
       <div class="m-map" id="m-map" hidden><div class="m-mapbox" role="dialog" aria-modal="true" aria-labelledby="m-mtitle"><h2 id="m-mtitle">Map of the castle</h2>
         <div class="m-mapgrid"><canvas id="m-bigmap" aria-label="Map of the castle grounds and the Great Hall"></canvas><ol id="m-mlist"></ol></div>
         <button class="m-btn" id="m-mclose" type="button">Close (Esc)</button><i class="m-corner tl"></i><i class="m-corner tr"></i><i class="m-corner bl"></i><i class="m-corner br"></i></div></div>
-      <div class="m-fade" id="m-fade"></div>`;
+      <div class="m-fade" id="m-fade"></div>
+      <div class="m-proxcard" id="m-proxcard" aria-live="polite"><div class="m-proxcard-inner"><span class="m-px-tag"></span><span class="m-px-title"></span><span class="m-px-num"></span><span class="m-px-sub"></span><span class="m-px-src"></span></div></div>`;
     const gl = $('m-gl'), fx = $('m-fx'), g = fx.getContext('2d');
     const world = W3.create(gl, { site, phone: touch });
 
@@ -107,6 +109,8 @@
     }
     function use() {
       if (S.panel || S.map) return;
+      // near the help desk? App Two answers about the castle itself.
+      if (S.hall && proxNow && proxNow.id === 'desk') { openDesk(); return; }
       const t = S.tour ? null : S.target || findTarget();
       if (!t || t.kind === 'room') { if (S.hall) openRoom(doors[S.door]); return; }   // S.door follows your gaze (or the tour, or a sign you clicked)
       const behind = t.kind === 'gates' ? zNow() < PLAN.gateZ : zNow() < PLAN.doorZ;
@@ -400,6 +404,44 @@
       plan(bg2, big.width, big.height, true);
     }
 
+    /* ---------- proximity cards: as the visitor nears a feature, a card fades in with one real number ----------
+       Numbers are the measured ones (skeleton/RESULTS.md, bench/*.md); the room cards reuse each door's own sub.
+       z is the character's world z; a feature shows when he is within its range and is the nearest in range. */
+    const PROX = [
+      { id: 'gates', tag: 'The gate', z: PLAN.gateZ, r: 4.5, title: 'The iron gates', num: 'They open as you arrive', sub: 'Closed until the visitor reaches them, like the walk-in.', src: '' },
+      { id: 'door', tag: 'The great door', z: PLAN.doorZ, r: 5.5, title: 'The great door', num: 'Into the Great Hall', sub: 'The hall holds a room for every tier and both live apps.', src: '' },
+      { id: 'classroom', tag: 'App one', z: -33, r: 3.2, title: 'School Assignments', num: '92.7%', sub: 'of 150 student questions from the cache, 0 wrong.', src: 'skeleton/RESULTS.md' },
+      { id: 'helpdesk', tag: 'App two', z: -33, r: 3.2, title: 'Help Desk', num: '86%', sub: 'of 200 support tickets from the cache, 0 wrong.', src: 'skeleton/RESULTS.md' },
+      { id: 'board', tag: 'One core, many apps', z: -45, r: 6, title: 'One shared core', num: '3 apps, 1 cache', sub: 'Classroom, Help Desk and Store share skeleton/core.', src: 'skeleton/RESULTS.md' },
+      { id: 'desk', tag: 'Ask the castle', z: PLAN.hallZ0 - 4, r: 3.4, title: 'The help desk', num: 'App Two, at home', sub: 'Ask where the coder app is, or how the cache works.', src: 'skeleton/RESULTS.md' },
+    ];
+    let proxNow = null, proxEl = null;
+    function proxCard(f) {
+      if (!proxEl) proxEl = $('m-proxcard');
+      if ((f && f.id) === (proxNow && proxNow.id)) { proxEl.classList.toggle('on', !!f); return; }
+      proxNow = f; if (!f) { proxEl.classList.remove('on'); return; }
+      proxEl.querySelector('.m-px-tag').textContent = f.tag;
+      proxEl.querySelector('.m-px-title').textContent = f.title;
+      proxEl.querySelector('.m-px-num').textContent = f.num;
+      proxEl.querySelector('.m-px-sub').textContent = f.sub;
+      proxEl.querySelector('.m-px-src').textContent = f.src || '';
+      proxEl.classList.add('on');
+    }
+    function checkProximity(charZ) {
+      if (S.panel || S.map) { proxCard(null); return; }
+      let best = null, bd = 1e9;
+      for (const f of PROX) {
+        if ((f.id === 'classroom' || f.id === 'helpdesk' || f.id === 'board' || f.id === 'desk') && !S.hall && charZ > PLAN.hallZ0) continue;
+        const d = Math.abs(charZ - f.z); if (d < f.r && d < bd) { bd = d; best = f; }
+      }
+      proxCard(best);
+    }
+    /* the help desk: come near it (or press E, or the tour stops here) and App Two answers about the castle itself. */
+    function openDesk() {
+      if (S.panel || S.map) return;
+      openPanel('The help desk · ask about the castle', (pb) => window.MoviePanels.helpdesk(pb, { site }), { kind: 'chat', art: 'room-guild' });
+    }
+
     /* ---------- the loop ---------- */
     let last = performance.now(), fN = 0, fT = 0;
     function frame(now) {
@@ -422,6 +464,10 @@
       const box = $('m-doors');
       box.querySelectorAll('.m-door').forEach((b, i) => { const on = i === S.door; if (on && !b.classList.contains('sel') && box.classList.contains('m-arcade')) box.scrollTo({ left: b.offsetLeft - 8, behavior: 'smooth' }); b.classList.toggle('sel', on); });
       world.setOpen(S.anim.gates, S.anim.door);
+      // the visitor: a visible skeleton who walks a few metres ahead of the camera, into the castle (a follow camera).
+      const charZ = clamp(zNow() - CHAR_AHEAD, railZ(S_END), PLAN.start);
+      world.setCharacter(charZ, S.walking !== 0, k.has('shift'));
+      checkProximity(charZ);
       const bob = S.walking ? Math.sin(S.time * (k.has('shift') ? 14 : 10)) * 0.035 : 0;
       world.render({ x: 0, y: 1.7 + bob, z: zNow(), yaw: S.yaw, pitch: S.pitch }, S.time);
       root.classList.toggle('m-inhall', S.hall);
@@ -463,7 +509,7 @@
     $('m-tourbtn').addEventListener('click', () => { if (window.CastleTour) window.CastleTour.toggle(); });
     say(SEGS[0].say); $('m-where').textContent = SEGS[0].where;
     gl.focus();
-    const api = { state: S, have, segs: SEGS, doors, use, talk, openMap, jump, enterHall, closePanel, openRoom, say, world,
+    const api = { state: S, have, segs: SEGS, doors, use, talk, openMap, jump, enterHall, closePanel, openRoom, openDesk, say, world,
       fps: () => S.fps.slice(), look: (dyaw, dpitch) => { S.yaw = angle(S.yaw + dyaw); S.pitch = clamp(S.pitch + (dpitch || 0), -1.2, 1.2); }, z: zNow, railS };
     window.MovieGame = api;
     return api;

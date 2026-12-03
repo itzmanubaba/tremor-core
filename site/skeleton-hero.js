@@ -37,6 +37,37 @@
   $('sk-enter').addEventListener('click', () => dismiss(''));   // let the castle game (if any) run
   $('sk-skip').addEventListener('click', () => dismiss('#hall'));
 
+  /* ---- the live castle tour behind the glass hero ----
+     The hero is see-through, so the castle plays behind it. Start the auto-tour (CastleTour) once the game is ready,
+     so a skeleton walks up to the gate, into the Great Hall, past the app doors to the one-core board and the help
+     desk, while the hero's numbers stay on top. ?tour=1 (or #tour) starts it at once and is screen-capture friendly;
+     without it, the tour still starts quietly behind the hero so the first view is a moving castle, not a still. */
+  const wantTour = /[?&]tour=1\b/.test(location.search) || location.hash === '#tour';
+  function startTourBehind() {
+    // wait for the castle game and its tour to be ready, then run the tour behind the hero. Guard: only once.
+    if (startTourBehind.done) return; 
+    let tries = 0;
+    const tick = () => {
+      tries += 1;
+      if (window.CastleTour && window.MovieGame && window.ChimeraMode) {
+        startTourBehind.done = true;
+        if (!window.CastleTour.running()) window.CastleTour.start();
+        return;
+      }
+      if (tries < 80) setTimeout(tick, 150);   // up to ~12 s for the 3D world to load
+    };
+    tick();
+  }
+  if (wantTour) {
+    // ?tour=1: a clean auto-tour for the demo. Dismiss the hero chrome is NOT needed (glass), but the capture wants
+    // the moving castle front and centre, so fade the hero scrim a touch and start the tour immediately.
+    document.documentElement.classList.add('sk-tour');
+    startTourBehind();
+  } else {
+    // otherwise, start the tour quietly behind the glass after a short beat (the castle is the backdrop, always moving).
+    setTimeout(startTourBehind, 1200);
+  }
+
   /* ---- data: the real France trace; filled from demo.json when it loads. ---- */
   const france = { answer: 'The capital of France is Paris.', saved: 1.043e-5, keptTokens: 14 };
 

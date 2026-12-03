@@ -250,5 +250,25 @@
       '<p class="a-foot">0 wrong cache answers in every app (skeleton/RESULTS.md).</p>';
   }
 
-  window.MoviePanels = { room, chat, arch, callout };
+  /* ---------- the help desk in the Great Hall: App Two answering about its OWN home (the castle + the project) ----------
+     A visitor asks "where is the coder app?", "how does the cache work?", "what is speculative decoding?", "how is this
+     built?". Same self-serve shape and honesty label as the hero lanes and the app rooms: a reworded question is matched
+     to a knowledge-base entry (site/game/castle-kb.json) by a local word match (a demo on the static page); on `make web`
+     the live help-desk path answers. Grounded in castle-kb.json, skeleton/README.md and skeleton/RESULTS.md. 0 tokens on a hit. */
+  function helpdesk(pb, opts) {
+    const site = (opts && opts.site) || '';
+    pb.classList.add('m-deskpanel');
+    pb.innerHTML = '<div class="m-chathead"><i class="m-portrait" aria-hidden="true"></i><div><b>The help desk</b>'
+      + '<span>App Two, at home in the castle. Ask about the castle or the project: where an app is, how the cache works, '
+      + 'what speculative decoding is, how this is built. A reworded question you have asked before comes back from the cache for 0 tokens.</span></div></div>'
+      + '<div class="m-keys"><div><b class="m-win">86.0%</b><span>of 200 support tickets from the cache, 0 wrong (skeleton/RESULTS.md)</span></div>'
+      + '<div><b>113 ms</b><span>a cache hit (median); a model answer took 996 ms</span></div></div>'
+      + '<div class="m-selfserve"><p class="m-loading">Reading the castle knowledge base…</p></div>';
+    const el = pb.querySelector('.m-selfserve');
+    fetch(site + 'game/castle-kb.json', { cache: 'no-store' }).then((r) => r.json()).then((kb) => {
+      selfServe(el, { lead: kb.lead, placeholder: kb.placeholder, chips: kb.chips, missText: kb.missText, note: kb.note2, lanes: kb.lanes });
+    }).catch(() => { el.innerHTML = '<p class="m-err">The castle knowledge base (game/castle-kb.json) could not be read.</p>'; });
+  }
+
+  window.MoviePanels = { room, chat, arch, callout, helpdesk };
 })();

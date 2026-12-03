@@ -1,11 +1,22 @@
 /* Skeleton Crew hero: the first view on the GitHub Pages site. A full-screen intro over the castle, with a live
    "Capital of France" paraphrase cache hit/miss animation and cards for the two showcased apps. One page, one URL:
    the castle loads behind it; "Walk into the castle" dismisses the hero. Animation is always on (project rule). */
+/* Glass hero over the live castle tour: the hero is see-through, the castle plays behind it (a skeleton walks the
+   castle on an auto-tour). A soft scrim keeps the text readable over the moving scene without hiding it. */
 #sk-hero{position:fixed;inset:0;z-index:120;overflow:auto;background:
-  radial-gradient(120% 90% at 80% -10%,#3a1420 0%,#160a12 45%,#0b0510 100%);
+  radial-gradient(130% 100% at 78% -14%,rgba(58,20,32,.42) 0%,rgba(22,10,18,.52) 46%,rgba(11,5,16,.62) 100%);
   color:#f3e8dc;font-family:"Cormorant Garamond",Georgia,serif;
   display:flex;align-items:center;justify-content:center;padding:clamp(18px,4vw,56px)}
 #sk-hero[hidden]{display:none}
+/* the panels are frosted glass: tinted + blurred, still easy to read, the castle moving behind them */
+.sk-demo,.sk-try,.sk-reuse{background:linear-gradient(180deg,rgba(14,7,16,.6),rgba(10,5,14,.62));
+  -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1)}
+.sk-card{background:linear-gradient(180deg,rgba(20,10,20,.5),rgba(12,6,16,.55));
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sk-top h1,.sk-lede,.sk-payoff,.sk-apps-inline,.sk-eyebrow{text-shadow:0 2px 14px rgba(5,2,10,.85),0 0 30px rgba(5,2,10,.6)}
+/* ?tour=1: lighten the scrim so the moving castle reads clearly front-and-centre for a screen capture */
+html.sk-tour #sk-hero{background:
+  radial-gradient(130% 100% at 78% -14%,rgba(58,20,32,.22) 0%,rgba(22,10,18,.3) 46%,rgba(11,5,16,.4) 100%)}
 .sk-wrap{width:min(1040px,100%);display:grid;gap:clamp(18px,3vw,34px)}
 .sk-top{text-align:center;display:grid;gap:10px}
 .sk-eyebrow{letter-spacing:.28em;text-transform:uppercase;font:600 .72rem/1.4 "Inter",system-ui,sans-serif;color:#ff9f45}

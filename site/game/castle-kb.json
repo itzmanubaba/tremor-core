@@ -1,0 +1,39 @@
+{
+  "note": "The help desk in the Great Hall is App Two answering about its own home: the castle and the Skeleton Crew project. A visitor's question is matched to one of these entries by the same local word match the hero's self-serve demo uses (labelled a demo on the static page); on `make web` the live help-desk path answers instead. Answers are grounded here and in skeleton/README.md and skeleton/RESULTS.md; nothing is invented. 'kept' and 'ms' are the real help-desk cache numbers from skeleton/RESULTS.md.",
+  "lead": "Ask about the castle or the project. Cache first: a reworded question you have seen before is recognized and answered from storage, for 0 tokens. This is App Two (the Help Desk) answering about its own home.",
+  "placeholder": "e.g. where is the coder app?  or  how does the cache work?",
+  "chips": [
+    "Where is the coder app?",
+    "How does the cache work?",
+    "What is speculative decoding?",
+    "How is this built?"
+  ],
+  "missText": "That is not one of the castle questions already in the knowledge base, so the help desk would send it to the model and cache the checked answer for next time. Try asking where an app is, how the cache works, what speculative decoding is, or how this is built.",
+  "note2": "Demo match on this page: these castle questions are already in the knowledge base, so your reworded ask is recognized and served from the saved answer for 0 tokens. On `make web` the live help desk answers through the real embedder and router with a knowledge-base check. Numbers are from skeleton/RESULTS.md; nothing is faked.",
+  "lanes": [
+    {
+      "label": "Castle · where the apps are",
+      "kept": 835, "ms": 113,
+      "must": [], "any": ["coder", "coding", "classroom", "school", "assignment", "where", "which door", "find the", "app one", "helpdesk", "help desk", "support", "store", "shop"],
+      "answer": "In the Great Hall, the first two gold doors are the live apps. App One (School Room) is the coder/classroom: skeleton/apps/coder. App Two (Help Desk) is customer support: skeleton/apps/helpdesk, where you are now. The bonus Store app is skeleton/apps/store. All three share one core at skeleton/core."
+    },
+    {
+      "label": "Castle · how the cache works",
+      "kept": 230, "ms": 113,
+      "must": [], "any": ["cache", "cached", "store the answer", "storage", "hit", "paraphrase", "reword", "same question", "0 tokens", "zero tokens"],
+      "answer": "Every question is first matched against answers we have already given. The match is two steps: an exact match of the normalized question, then a meaning match (cosine 0.97) that catches the same question in new words. A match returns the saved answer for 0 tokens and no model call. Only checked answers are cached, so a hit is never wrong. Code: skeleton/core (paraphrase cache) and packages/chimera-core/cache."
+    },
+    {
+      "label": "Castle · what speculative decoding is",
+      "kept": 373, "ms": 120,
+      "must": [], "any": ["speculative", "spec", "draft", "verify", "token", "faster", "accept", "decoding"],
+      "answer": "Speculative decoding has a small, fast model draft several tokens, and a big model check them all in one pass, accepting the ones it agrees with. Only [token_id, logprob] arrays cross the network, never the model's memory. In our tests over the internet it was 4.5x to 7x slower than just calling the small model, because the round trip dominated (bench/spec_results.md). The cache, not speculation, is what saves money here."
+    },
+    {
+      "label": "Castle · how this is built",
+      "kept": 835, "ms": 120,
+      "must": [], "any": ["built", "build", "architecture", "how is this", "how does this", "made", "work", "design", "structure", "one core", "stack", "kiro"],
+      "answer": "Skeleton Crew is one class, Assistant(config).ask(prompt, context). Every question goes first to the free rules and knowledge-base lookup and the shared answer cache; only a miss calls the self-hosted 30B, and only what it cannot do reaches the 763B. Each app adds just two hooks, knowledge() and verify(), so the classroom, this help desk and the store share one core and one cache. The castle you are walking is one static page served from one URL."
+    }
+  ]
+}
