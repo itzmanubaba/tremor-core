@@ -76,7 +76,7 @@ console.log(JSON.stringify({{mono: zs.every((z, i) => i === 0 || z < zs[i - 1]),
     o = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
     assert o["mono"]  # never a step back
     assert o["start"] > 0 and 1.2 < o["gate"] < 2.0 < o["door"] < o["hall"] <= 4.0  # gates about 1.5 s, the hall by 4 s
-    assert o["inside"] and len(set(o["rooms"])) == 10
+    assert o["inside"] and len(set(o["rooms"])) == 12
     walk = (SITE / "game" / "walk.js").read_text()
     assert "open: { gates: false, door: false }" in walk  # the gates and the door are shut when the page opens
     assert "drag.moved < 6" in walk and "!S.open[t.kind]) arrive(t.kind)" in walk  # a click (not a drag) opens the gate you look at

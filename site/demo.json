@@ -3005,7 +3005,17 @@
   {
    "at": "hall",
    "secs": 10,
-   "say": "The Great Hall. The board shows the saved run of the real stack: 120 calls, 52% answered from the cache, 13,763 tokens kept off the big model."
+   "say": "The Great Hall. The board shows the saved run of the real stack: 120 calls, 52% answered from the cache, 13,763 tokens kept off the big model. One core, many apps, on the wall."
+  },
+  {
+   "room": "classroom",
+   "secs": 10,
+   "say": "The first app is a classroom. A whole class asks the same assignment, each in their own words. The first student pays a model; the rest get the checked answer for free. 92.7% of 150 questions came from the cache, 0 wrong. Reword the palindrome assignment and watch it answered for nothing."
+  },
+  {
+   "room": "helpdesk",
+   "secs": 10,
+   "say": "The second app is a help desk, built on the very same core, with only two hooks changed. 86.0% of 200 tickets were answered from the cache, 0 wrong, and model work per ticket fell from 1,208 tokens to 373. Ask it a support question in new words."
   },
   {
    "room": "observatory",

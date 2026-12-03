@@ -14,7 +14,7 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BENCH = ROOT / "bench"
 MODEL = {"gpu-small": "qwen3:30b-instruct", "cloud-deepseek": "deepseek-ai/DeepSeek-V4.1-Flash"}  # docs/api.md ladder
-HALL = ["observatory", "crypt", "ladder", "familiar", "workshop", "tower", "gpus", "guild", "gate", "ledger"]
+HALL = ["classroom", "helpdesk", "observatory", "crypt", "ladder", "familiar", "workshop", "tower", "gpus", "guild", "gate", "ledger"]
 
 
 def tracked(pattern):
@@ -308,10 +308,15 @@ def tour(d):
     s763 = money(one_m["saved_763"])
     vs763 = (f"Against the cheap 763B we do not save at that volume: the ladder costs ${-s763:,.0f} a month more." if s763 < 0
              else f"Against the 763B it saves ${s763:,.0f} a month.")
+    rm = _read("skeleton/RESULTS.md")   # the two app hit rates, read from the file, never typed
+    coder_hit = rx(rm, r"Coder, class mode \(submission app 1\) \| 150 student questions \| \*\*([\d.]+%)\*\*")
+    help_hit = rx(rm, r"Help desk \(submission app 2\) \| 200 support tickets \| \*\*([\d.]+%)\*\*")
     stops = [
         {"at": "landing", "secs": 7, "say": "Good evening. I am Count Cuspid. This castle sends every AI question to the cheapest helper that can answer it. Come, I will walk you in."},
         {"at": "walk", "secs": 5, "say": "The iron gates open as we arrive, and the great door too. Four seconds from the road to the hall."},
-        {"at": "hall", "secs": 10, "say": f"The Great Hall. The board shows the saved run of the real stack: {g['calls']} calls, {round(g['hit_rate'] * 100)}% answered from the cache, {g['tokens_kept_off_big']:,} tokens kept off the big model."},
+        {"at": "hall", "secs": 10, "say": f"The Great Hall. The board shows the saved run of the real stack: {g['calls']} calls, {round(g['hit_rate'] * 100)}% answered from the cache, {g['tokens_kept_off_big']:,} tokens kept off the big model. One core, many apps, on the wall."},
+        {"room": "classroom", "secs": 10, "say": f"The first app is a classroom. A whole class asks the same assignment, each in their own words. The first student pays a model; the rest get the checked answer for free. {coder_hit} of 150 questions came from the cache, 0 wrong. Reword the palindrome assignment and watch it answered for nothing."},
+        {"room": "helpdesk", "secs": 10, "say": f"The second app is a help desk, built on the very same core, with only two hooks changed. {help_hit} of 200 tickets were answered from the cache, 0 wrong, and model work per ticket fell from 1,208 tokens to 373. Ask it a support question in new words."},
         {"room": "observatory", "secs": 14, "say": f"The Observatory counts every call. The second time the same {warm['calls']} questions came in, {warm['hits']} were served from the cache with no model, and the ladder spent ${warm['dollars_spent']:.5f}."},
         {"room": "crypt", "secs": 13, "say": f"The Crypt is the cache in Supabase. Asked again, the hit rate was {cache['Same questions again (WARM), hit rate'].split()[0]}. A lookup takes {cache['Lookup p50 / p90'].split(' /')[0]} ms. {cache['Wrong cache answers']} graded cache answers were wrong."},
         {"room": "ladder", "secs": 14, "say": f"The Ladder climbs one rung at a time: cache, then our own 30B, then the 763B. Per 1,000 coding calls the 763B costs {top}, GPT-5.5 costs {gpt}. The bank of solved problems served {b2['served']} of {b2['problems']} repeats, {b2['wrong_caught']} wrong."},

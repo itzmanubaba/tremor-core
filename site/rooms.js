@@ -642,6 +642,90 @@ window.ROOMS = [
     ]
   },
   {
+    "id": "classroom",
+    "art": "room-castle",
+    "title": "App One: The School Room",
+    "door": "App 1: a classroom. The same assignment, 150 ways, answered once.",
+    "clip": false,
+    "say": [
+      "This is the first app, a classroom. A whole class asks the same assignment, each student in their own words.",
+      "The first student pays a model. Its answer is checked by running the tests, then kept. Every student after that gets it back for free, with the tests run again.",
+      "Type the palindrome assignment in your own words. Watch it come back from the cache for 0 tokens."
+    ],
+    "posters": [
+      {
+        "at": 0,
+        "bats": 2,
+        "title": "One class, one assignment",
+        "big": "92.7%",
+        "lines": [
+          "150 student questions, one live run: 139 answered from the cache, 0 wrong.",
+          "A cache hit came back in 162 ms (median); a model answer took 1,412 ms."
+        ],
+        "src": [
+          "skeleton/RESULTS.md",
+          "skeleton/RESULTS.md"
+        ]
+      },
+      {
+        "at": 1,
+        "bats": 1,
+        "title": "The first student pays",
+        "big": "$0.0007",
+        "lines": [
+          "Spent on 150 questions, against about $0.0263 if every one went to the 763B.",
+          "14 of 150 reached a model; only the checked answer is cached, so a hit is never wrong."
+        ],
+        "src": [
+          "skeleton/RESULTS.md",
+          "skeleton/RESULTS.md"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "helpdesk",
+    "art": "room-guild",
+    "title": "App Two: The Help Desk",
+    "door": "App 2: customer support. 200 tickets, 86% from the cache, 0 wrong.",
+    "clip": false,
+    "say": [
+      "This is the second app, a help desk, built on the very same core. Only two hooks change: the knowledge base and the check.",
+      "Customers ask the same things in different words. The first ticket of each pays; the rest are answered from storage with no model.",
+      "Reword a support or architecture question. Watch it get recognized as the same one and answered from the cache."
+    ],
+    "posters": [
+      {
+        "at": 0,
+        "bats": 2,
+        "title": "200 support tickets",
+        "big": "86.0%",
+        "lines": [
+          "172 of 200 tickets answered from the cache, one live run, 0 wrong.",
+          "A cache hit came back in 113 ms (median); a model answer took 996 ms."
+        ],
+        "src": [
+          "skeleton/RESULTS.md",
+          "skeleton/RESULTS.md"
+        ]
+      },
+      {
+        "at": 1,
+        "bats": 1,
+        "title": "Cheaper as it grows",
+        "big": "1,208 \u2192 373",
+        "lines": [
+          "Model tokens per ticket fell from 1,208 at 30 tickets to 373 at 200, as more tickets repeated an answered one.",
+          "Same core as the classroom: it adds only a knowledge() hook and a verify() hook."
+        ],
+        "src": [
+          "skeleton/RESULTS.md",
+          "skeleton/RESULTS.md"
+        ]
+      }
+    ]
+  },
+  {
     "id": "gate",
     "art": "gate",
     "title": "The Gate",

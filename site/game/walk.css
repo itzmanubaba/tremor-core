@@ -119,7 +119,7 @@
   .m-board h3 { font-size: .65rem; margin-bottom: .15rem; }
 }
 /* an open panel hides the Count's bubble and the savings board behind it */
-.m-root:has(.m-panel:not([hidden])) .m-say, .m-root:has(.m-panel:not([hidden])) .m-board { visibility: hidden; }
+.m-root:has(.m-panel:not([hidden])) .m-say, .m-root:has(.m-panel:not([hidden])) .m-board, .m-root:has(.m-panel:not([hidden])) .m-arch { visibility: hidden; }
 .m-panel { background: #170a1cf5; }
 /* the great door (scene.js): closed when you reach it, the leaves swing in, gold light, you walk through */
 .m-rig { position: absolute; pointer-events: none; opacity: 0; transition: opacity .18s linear; overflow: visible; }
@@ -426,3 +426,57 @@
   .m-board { top: 6.4rem; }
 }
 @media (max-width: 600px) { .m-minimap p { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
+
+/* ---------- the two app rooms: the self-serve "same question -> cache hit" demo (panels.js) ---------- */
+.m-selfserve { margin-top: 1rem; }
+.m-try-lead { font: 500 1.05rem/1.4 Inter, sans-serif; color: #f6ece0; margin: 0 0 .7rem; max-width: 72ch; }
+.m-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.m-chip { font: 600 .9rem Inter, sans-serif; color: #2a1206; background: linear-gradient(#f2d79a, #e0b45a); border: 1px solid #a8741e; border-radius: 999px; padding: .4rem .8rem; cursor: pointer; }
+.m-chip:hover, .m-chip:focus-visible { background: linear-gradient(#ffe6ad, #efc268); }
+.m-tryform { display: flex; gap: .5rem; margin-bottom: .7rem; }
+.m-tryinput { flex: 1; min-width: 0; font: 500 1rem Inter, sans-serif; color: #f6ece0; background: #0d0512cc; border: 1px solid #6a420c; border-radius: 10px; padding: .55rem .8rem; }
+.m-tryinput::placeholder { color: #b7a4c0; }
+.m-tryask { font: 700 .95rem Cinzel, serif; color: #2a1206; background: linear-gradient(#f0c27a, #c8862a); border: 1px solid #a8741e; border-radius: 10px; padding: .55rem 1.1rem; cursor: pointer; }
+.m-tryresult { background: #0d0512d8; border: 1px solid #6a420c; border-radius: 12px; padding: .8rem 1rem; box-shadow: inset 0 0 24px #0007; }
+.m-tryresult[hidden] { display: none; }
+.m-tryhead { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .4rem; }
+.m-trybadge { font: 700 .72rem Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: .2rem .6rem; border-radius: 999px; }
+.m-trybadge.hit { background: #1f5a37; color: #a8f0c4; border: 1px solid #3fae6f; }
+.m-trybadge.miss { background: #5a2a1f; color: #ffc0b4; border: 1px solid #b06a4a; }
+.m-trymatch { font: 600 .95rem Inter, sans-serif; color: #f4d58d; }
+.m-tryanswer { font: 500 1.05rem/1.4 Inter, sans-serif; color: #f6ece0; margin: .3rem 0; }
+.m-trymeta { font: 600 .9rem Inter, sans-serif; color: #a8f0c4; margin: .3rem 0 0; }
+.m-trynote { font: 500 .85rem/1.45 Inter, sans-serif; color: #c4b2cc; margin: .7rem 0 0; max-width: 80ch; }
+.m-trynote code { font-family: ui-monospace, Menlo, monospace; color: #f4d58d; }
+
+/* ---------- top-right live callouts over the game: pop in, hold, fade. Transform + opacity only, always on. ---------- */
+.m-callouts { position: fixed; top: clamp(12px, 2.4vw, 24px); right: clamp(12px, 2.4vw, 24px); z-index: 140; display: grid; gap: .5rem; width: min(260px, 66vw); pointer-events: none; }
+.m-callout { display: grid; gap: 2px; justify-items: end; text-align: right; padding: 12px 16px; border-radius: 14px; background: radial-gradient(120% 120% at 100% 0%, #3e1544f5, #170a1cf5 75%); border: 1px solid #d9a640; box-shadow: 0 0 0 2px #20091f, 0 10px 30px #000b; opacity: 0; transform: translateY(-8px) scale(.96); transition: opacity .32s ease, transform .32s ease; }
+.m-callout.in { opacity: 1; transform: translateY(0) scale(1); }
+.m-callout.out { opacity: 0; transform: translateY(-6px) scale(.97); transition: opacity .5s ease, transform .5s ease; }
+.m-co-head { font: 700 .82rem Cinzel, serif; letter-spacing: .08em; color: #ffd27a; text-shadow: 0 0 12px #ffb44a66; }
+.m-co-sub { font: 600 .8rem Inter, sans-serif; color: #e8dcef; }
+@media (max-width: 600px) { .m-callouts { top: 3.4rem; width: min(230px, 62vw); } .m-co-head { font-size: .76rem; } .m-co-sub { font-size: .74rem; } }
+
+/* ---------- the Great Hall architecture board: one core -> many apps, with connecting lines (walk.js archBoard) ---------- */
+.m-arch { position: absolute; left: 1.2rem; bottom: 3.6rem; width: min(300px, 44vw); z-index: 3; background: radial-gradient(120% 90% at 50% 0%, #3e1544f2, #170a1cf2 75%); color: #f3e9dc; border: 2px solid #d9a640; border-radius: 14px; box-shadow: 0 0 0 4px #20091f, 0 0 0 5px #8a5a1e, 0 12px 36px #000c; padding: .7rem .85rem .85rem; font: 500 .8rem/1.35 Inter, sans-serif; }
+.m-arch[hidden] { display: none; }
+.m-arch h3 { margin: 0 0 .3rem; font: 700 .9rem Cinzel, serif; letter-spacing: .1em; color: #f8dc98; text-shadow: 0 0 12px #ffb44a66; }
+.m-arch .a-lead { margin: 0 0 .5rem; font-size: .74rem; color: #cdb9d6; }
+.m-arch .a-lead code { font-family: ui-monospace, Menlo, monospace; color: #f4d58d; }
+.m-arch .a-tree { display: grid; gap: 0; }
+.a-node { display: block; text-decoration: none; border-radius: 10px; padding: .45rem .6rem; border: 1px solid #c99a3a; background: linear-gradient(#3a1240e6, #1d0a22e6); color: #f3e9dc; transition: box-shadow .3s, border-color .3s, transform .2s; }
+.a-node:hover, .a-node:focus-visible { border-color: #ffd27a; box-shadow: 0 0 18px #ffb44a66; transform: translateY(-1px); }
+.a-node.core { border-color: #ffd27a; box-shadow: inset 0 0 18px #ffb44a1f; }
+.a-tag { display: block; font: 700 .6rem Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #ffb44a; }
+.a-name { display: block; font: 700 .95rem Cinzel, serif; color: #f8dc98; }
+.a-sub { display: block; font-size: .72rem; color: #cdb9d6; }
+/* the connecting lines: a trunk down from the core, then three branches out to the apps */
+.a-branch { position: relative; height: 22px; margin: 0 auto; width: 76%; }
+.a-branch::before { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 11px; background: #d9a640; transform: translateX(-1px); }
+.a-branch span { position: absolute; top: 11px; height: 11px; width: 2px; background: #d9a640; }
+.a-branch span:nth-child(1) { left: 16%; } .a-branch span:nth-child(2) { left: 50%; transform: translateX(-1px); } .a-branch span:nth-child(3) { left: 84%; }
+.a-branch::after { content: ""; position: absolute; left: 16%; right: 16%; top: 11px; height: 2px; background: #d9a640; }
+.m-arch .a-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.m-arch .a-foot { margin: .5rem 0 0; font-size: .72rem; color: #a8f0c4; }
+@media (max-width: 760px) { .m-arch { left: .6rem; right: .6rem; width: auto; top: auto; bottom: 310px; } .m-arch .a-lead, .m-arch .a-foot { font-size: .7rem; } }

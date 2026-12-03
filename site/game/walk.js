@@ -40,6 +40,7 @@
       <div class="m-doors" id="m-doors" hidden></div>
       <div class="m-cross" id="m-cross" aria-hidden="true"></div>
       <aside class="m-board" id="m-board" hidden aria-label="Savings board"></aside>
+      <aside class="m-arch" id="m-arch" hidden aria-label="One core, many apps"></aside>
       <div class="m-bar"><span id="m-mode" class="mode-badge" role="status">…</span><span id="m-where"></span><span id="m-fps" class="m-fps"></span>
         <button class="m-btn m-gold" id="m-tourbtn" type="button">Tour<span class="m-k"> (T)</span></button><button class="m-btn" id="m-mapbtn" type="button">Map<span class="m-k"> (M)</span></button><button class="m-btn" id="m-talkbtn" type="button">Talk<span class="m-k"> to the Count (C)</span></button></div>
       <div class="m-prompt" id="m-prompt"></div>
@@ -120,10 +121,15 @@
       const box = $('m-doors');
       box.innerHTML = doors.map((d, k) => `<button class="m-door" data-k="${k}" data-id="${esc(d.id)}" type="button"><span class="m-plaque"><strong>${esc(d.title)}</strong><span>${esc(d.sub || '')}</span></span></button>`).join('');
       box.classList.toggle('m-arcade', touch || innerWidth < 700); box.classList.toggle('m-signs', !(touch || innerWidth < 700));
-      box.hidden = false; board(true);
+      box.hidden = false; board(true); archBoard(true);
       say(touch ? 'Every gold door is a room. Tap a sign to open it.' : 'Every gold door is a room. Look at one and press E, or click its sign.');
     }
-    function leaveHall() { S.hall = false; $('m-doors').hidden = true; board(false); }
+    function leaveHall() { S.hall = false; $('m-doors').hidden = true; board(false); archBoard(false); }
+    /* the hall also shows "one core -> many apps" with connecting lines and the real GitHub folder links (panels.js). */
+    function archBoard(on) {
+      const a = $('m-arch'); a.hidden = !on;
+      if (on && window.MoviePanels && window.MoviePanels.arch && !a.dataset.built) { window.MoviePanels.arch(a); a.dataset.built = '1'; }
+    }
     function placeSigns() {
       const box = $('m-doors'); if (box.hidden || box.classList.contains('m-arcade')) return;
       box.querySelectorAll('.m-door').forEach((b, k) => {
