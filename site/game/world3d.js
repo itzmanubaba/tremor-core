@@ -454,6 +454,93 @@ export function create(canvas, opts = {}) {
   }
   for (const c of counts) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hazeTex, transparent: true, depthWrite: false, opacity: 0.8, color: 0xa890c8 })); s.scale.set(2.6, 0.7, 1); s.position.set(0, 0.25, 0.1); c.add(s); }
 
+  /* ---------- the help desk in the Great Hall: a lectern near the entrance where App Two answers ---------- */
+  // A dark-oak desk with a gold rim and a warm lamp, standing on the carpet just inside the hall. walk.js opens the
+  // App-Two self-serve panel when the character comes near it. Its glow and lamp flicker like the rest of the hall.
+  const DESK = V(-2.9, 0, PLAN.hallZ0 - 4);            // left of the carpet, a few metres in
+  const deskParts = [], deskGold = [];
+  deskParts.push(place(box(2.0, 1.1, 0.9, 1.2), 0, 0.55, 0));                      // the body
+  deskGold.push(place(box(2.14, 0.12, 1.02, 1.2), 0, 1.16, 0));                    // the slanted top rail (gold)
+  deskGold.push(place(new THREE.BoxGeometry(2.14, 0.06, 0.06), 0, 0.08, 0.5), place(new THREE.BoxGeometry(2.14, 0.06, 0.06), 0, 0.08, -0.5));
+  deskParts.push(place(new THREE.BoxGeometry(1.9, 0.5, 0.86), 0, 1.4, -0.02, -0.5)); // a slanted reading board
+  const desk = new THREE.Group();
+  desk.add(new THREE.Mesh(merge(deskParts), new THREE.MeshStandardMaterial({ map: tex.stone, color: 0x5a3a28, roughness: 0.7 })));
+  desk.add(new THREE.Mesh(merge(deskGold), mat.gold));
+  // a standing lamp post beside it, and a small "sign" board that reads HELP DESK (painted on a canvas)
+  const lampPost = new THREE.Mesh(merge([place(new THREE.CylinderGeometry(0.05, 0.08, 2.0, 8), 1.2, 1.0, 0), place(new THREE.BoxGeometry(0.3, 0.07, 0.3), 1.2, 2.04, 0), place(new THREE.ConeGeometry(0.22, 0.26, 4), 1.2, 2.42, 0, 0, Math.PI / 4)]), mat.iron);
+  desk.add(lampPost);
+  const deskSignTex = canvasTex(256, 96, (x, w, h) => {
+    x.fillStyle = '#1a0d08'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9a640'; x.lineWidth = 4; x.strokeRect(5, 5, w - 10, h - 10);
+    x.fillStyle = '#f0d9a0'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 34px Georgia, serif'; x.fillText('HELP DESK', w / 2, h / 2 - 6);
+    x.fillStyle = '#c8b090'; x.font = '600 15px Georgia, serif'; x.fillText('ask about the castle', w / 2, h / 2 + 24);
+  });
+  const deskSign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), new THREE.MeshStandardMaterial({ map: deskSignTex, emissiveMap: deskSignTex, emissive: 0xffffff, emissiveIntensity: 0.6, side: THREE.DoubleSide }));
+  deskSign.position.set(0, 1.9, 0.02); desk.add(deskSign);
+  desk.position.copy(DESK); desk.rotation.y = Math.PI / 2 * 0.9;  // angled to face the carpet
+  scene.add(desk);
+  flames.push([DESK.x + 1.2 * Math.cos(desk.rotation.y), 2.24, DESK.z - 1.2 * Math.sin(desk.rotation.y), 0.4]);
+  glows.push([DESK.x, 2.0, DESK.z, 2.4]);
+  const deskLamp = lamp(DESK.x, 2.1, DESK.z, 0xffb060, 12, 10);
+
+  /* ---------- the visitor: a bone-white skeleton who walks the castle (own geometry, no external model) ----------
+     Built from primitives and left visible in third person (a follow camera trails him). walk.js calls setCharacter
+     with his rail position, whether he is walking and the clock, and this rig swings the limbs for a walk cycle.
+     Bone-white, lit by a dim key light that follows him so he reads clearly against the dark castle. */
+  const boneMat = new THREE.MeshStandardMaterial({ color: 0xeae2cf, roughness: 0.62, metalness: 0.05, emissive: 0x4a4436, emissiveIntensity: 0.5 });
+  function bone(w, h, d) { return new THREE.Mesh(box(w, h, d, 1), boneMat); }
+  function capsule(r, len) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 8), boneMat); return m; }
+  const char = new THREE.Group();                        // origin at his feet
+  const hips = new THREE.Group(); hips.position.y = 0.92; char.add(hips);
+  const spine = new THREE.Group(); hips.add(spine);
+  // pelvis, ribcage, skull
+  spine.add(place(new THREE.Mesh(box(0.34, 0.2, 0.22, 1), boneMat), 0, 0.05, 0));
+  const chest = new THREE.Group(); chest.position.y = 0.2; spine.add(chest);
+  chest.add(place(new THREE.Mesh(box(0.42, 0.42, 0.26, 1), boneMat), 0, 0.26, 0));
+  for (let i = 0; i < 4; i++) chest.add(place(new THREE.Mesh(new THREE.TorusGeometry(0.17 - i * 0.012, 0.018, 4, 10, Math.PI * 1.2), boneMat), 0, 0.14 + i * 0.09, 0.02, Math.PI / 2, 0, 0));
+  const neck = new THREE.Group(); neck.position.y = 0.5; chest.add(neck);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), boneMat); skull.scale.set(1, 1.12, 1.05); skull.position.y = 0.2; neck.add(skull);
+  skull.add(place(new THREE.Mesh(box(0.14, 0.09, 0.06, 1), boneMat), 0, -0.14, 0.14));   // jaw
+  for (const sx of [-1, 1]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1a0a0e })); eye.position.set(sx * 0.07, 0.02, 0.16); skull.add(eye); }
+  // arms and legs as hinged groups we swing each frame
+  const limbs = {};
+  function arm(sx) {
+    const sh = new THREE.Group(); sh.position.set(sx * 0.26, 0.42, 0); chest.add(sh);
+    const upper = capsule(0.05, 0.34); upper.position.y = -0.2; sh.add(upper);
+    const el = new THREE.Group(); el.position.y = -0.4; sh.add(el);
+    const fore = capsule(0.045, 0.3); fore.position.y = -0.18; el.add(fore);
+    return { sh, el };
+  }
+  function leg(sx) {
+    const hip = new THREE.Group(); hip.position.set(sx * 0.12, 0, 0); hips.add(hip);
+    const thigh = capsule(0.06, 0.4); thigh.position.y = -0.26; hip.add(thigh);
+    const kn = new THREE.Group(); kn.position.y = -0.5; hip.add(kn);
+    const shin = capsule(0.05, 0.4); shin.position.y = -0.26; kn.add(shin);
+    const foot = place(new THREE.Mesh(box(0.1, 0.07, 0.24, 1), boneMat), 0, -0.48, 0.07); kn.add(foot);
+    return { hip, kn };
+  }
+  limbs.armL = arm(-1); limbs.armR = arm(1); limbs.legL = leg(-1); limbs.legR = leg(1);
+  // a small lantern he carries, so he is lit and readable even in the dark drive
+  const lantern = new THREE.Group(); lantern.position.set(-0.5, -0.4, 0.1); limbs.armL.el.add(lantern);
+  lantern.add(new THREE.Mesh(box(0.12, 0.16, 0.12, 1), new THREE.MeshBasicMaterial({ color: 0xffcf85 })));
+  char.add(new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })).rotateX(-Math.PI / 2));
+  char.children[char.children.length - 1].position.y = 0.02;
+  char.visible = false; scene.add(char);
+  const charKey = new THREE.PointLight(0xfff1d6, 14, 7, 1.8); char.add(charKey); charKey.position.set(0.4, 1.6, 0.6);
+  const charGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc070, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 })); charGlow.scale.set(2.2, 2.2, 1); charGlow.position.set(-0.5, 1.0, 0.1); char.add(charGlow);
+  const charState = { z: PLAN.start, walking: 0, run: 0, yaw: Math.PI };   // yaw PI: facing -z, into the castle
+  function setCharacter(z, walking, run) { charState.z = z; charState.walking = walking ? 1 : 0; charState.run = run ? 1 : 0; }
+  function animateChar(time) {
+    char.visible = true; char.position.set(0, 0, charState.z); char.rotation.y = charState.yaw;
+    const sp = charState.run ? 16 : 10, p = time * sp, amp = charState.walking ? 1 : 0.14;
+    const sw = Math.sin(p) * amp, sw2 = Math.sin(p + Math.PI) * amp;
+    limbs.legL.hip.rotation.x = sw * 0.6; limbs.legR.hip.rotation.x = sw2 * 0.6;
+    limbs.legL.kn.rotation.x = Math.max(0, -sw) * 0.9; limbs.legR.kn.rotation.x = Math.max(0, -sw2) * 0.9;
+    limbs.armL.sh.rotation.x = sw2 * 0.5; limbs.armR.sh.rotation.x = sw * 0.5;
+    limbs.armL.el.rotation.x = -0.3 - Math.max(0, sw2) * 0.4; limbs.armR.el.rotation.x = -0.3 - Math.max(0, sw) * 0.4;
+    hips.position.y = 0.92 + Math.abs(Math.sin(p)) * 0.03 * amp;      // a little bob
+    spine.rotation.y = Math.sin(p) * 0.06 * amp;
+  }
+
   /* ---------- state the walk sets, drawn every frame ---------- */
   const state = { gates: 0, door: 0 };                  // 0 closed .. 1 open
   const ease = (x) => x * x * (3 - 2 * x);
@@ -478,6 +565,8 @@ export function create(canvas, opts = {}) {
     hallLamps.forEach((l, i) => { l.intensity = 56 + 7 * Math.sin(u * 7 + i * 2) + 4 * Math.sin(u * 17 + i); });
     [...gateLamps, ...doorLamps].forEach((l, i) => { l.intensity = (i < 2 ? 9 : 16) * (0.86 + 0.1 * Math.sin(u * 9 + i * 1.7) + 0.05 * Math.sin(u * 23 + i)); });
     driveLamp.intensity = 5 * (0.9 + 0.1 * Math.sin(u * 8));
+    deskLamp.intensity = 12 * (0.88 + 0.1 * Math.sin(u * 8 + 3));
+    animateChar(u);
     mat.tower.emissiveIntensity = 1.5 + 0.2 * Math.sin(u * 1.3);
     for (const h of hazes) { h.position.x = h.userData.x + Math.sin(u * 0.06 + h.userData.sp * 9) * 4; }
     for (const c of counts) { c.rotation.y = Math.atan2(camera.position.x - c.position.x, camera.position.z - c.position.z); c.children[0].scale.y = 1 + 0.006 * Math.sin(u * 1.4); }
@@ -493,8 +582,9 @@ export function create(canvas, opts = {}) {
   }
   function moonScreen() { return project(camera.position.clone().addScaledVector(moonAt, 400)); }
   return {
-    render, resize, project, moonScreen, setOpen, renderer, camera,
+    render, resize, project, moonScreen, setOpen, setCharacter, renderer, camera,
     roomDoors, counts: counts.map((c) => c.position.clone().add(V(0, 2.05, 0))),
+    desk: DESK.clone().add(V(0, 1.4, 0)),
     anchors: { gates: V(0, 2, PLAN.gateZ), door: V(0, 3.4, DZ) },
     plan: { ...PLAN, towers: TOWERS.map(([x, z, r]) => [x, z, r]), lanterns: [-3, -8, -13, -18, -23, 5.5] },
   };
