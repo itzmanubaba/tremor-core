@@ -8,6 +8,10 @@
   color:#f3e8dc;font-family:"Cormorant Garamond",Georgia,serif;
   display:flex;align-items:center;justify-content:center;padding:clamp(18px,4vw,56px)}
 #sk-hero[hidden]{display:none}
+/* safe centring: when the hero is taller than the screen (1080p and below), plain flex centring pushed the title and
+   the lede above the top edge, out of reach. Top-align and let the wrap centre itself only when it fits. */
+#sk-hero{align-items:flex-start}
+#sk-hero .sk-wrap{margin-block:auto}
 /* the panels are frosted glass: tinted + blurred, still easy to read, the castle moving behind them */
 .sk-demo,.sk-try,.sk-reuse{background:linear-gradient(180deg,rgba(14,7,16,.6),rgba(10,5,14,.62));
   -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1)}
@@ -17,6 +21,15 @@
 /* ?tour=1: lighten the scrim so the moving castle reads clearly front-and-centre for a screen capture */
 html.sk-tour #sk-hero{background:
   radial-gradient(130% 100% at 78% -14%,rgba(58,20,32,.22) 0%,rgba(22,10,18,.3) 46%,rgba(11,5,16,.4) 100%)}
+/* ?tour=1 on a wide screen: dock the glass to the left so the right of the screen is the open castle, where the
+   skeleton walks in and the proximity cards and the Count's lines show clearly (not blurred behind a panel). */
+@media (min-width:1200px){
+  html.sk-tour #sk-hero{justify-content:flex-start;padding-left:clamp(24px,2.6vw,52px);background:
+    linear-gradient(90deg,rgba(11,5,16,.58) 0%,rgba(11,5,16,.42) 36%,rgba(11,5,16,.12) 52%,rgba(11,5,16,0) 66%)}
+  html.sk-tour .sk-wrap{width:min(880px,45vw)}
+  html.sk-tour .m-proxcard{left:74%}
+  html.sk-tour .m-say:not(.m-attached){left:auto;right:1.4rem;top:9.5rem}
+}
 .sk-wrap{width:min(1040px,100%);display:grid;gap:clamp(18px,3vw,34px)}
 .sk-top{text-align:center;display:grid;gap:10px}
 .sk-eyebrow{letter-spacing:.28em;text-transform:uppercase;font:600 .72rem/1.4 "Inter",system-ui,sans-serif;color:#ff9f45}
