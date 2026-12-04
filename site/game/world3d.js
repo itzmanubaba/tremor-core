@@ -486,7 +486,7 @@ export function create(canvas, opts = {}) {
      Built from primitives and left visible in third person (a follow camera trails him). walk.js calls setCharacter
      with his rail position, whether he is walking and the clock, and this rig swings the limbs for a walk cycle.
      Bone-white, lit by a dim key light that follows him so he reads clearly against the dark castle. */
-  const boneMat = new THREE.MeshStandardMaterial({ color: 0xeae2cf, roughness: 0.62, metalness: 0.05, emissive: 0x4a4436, emissiveIntensity: 0.5 });
+  const boneMat = new THREE.MeshStandardMaterial({ color: 0xf3ecdc, roughness: 0.55, metalness: 0.05, emissive: 0x8c8266, emissiveIntensity: 1.15 });   // bone-white, self-lit so he reads at a 480px frame
   function bone(w, h, d) { return new THREE.Mesh(box(w, h, d, 1), boneMat); }
   function capsule(r, len) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 8), boneMat); return m; }
   const char = new THREE.Group();                        // origin at his feet
@@ -522,16 +522,27 @@ export function create(canvas, opts = {}) {
   // a small lantern he carries, so he is lit and readable even in the dark drive
   const lantern = new THREE.Group(); lantern.position.set(-0.5, -0.4, 0.1); limbs.armL.el.add(lantern);
   lantern.add(new THREE.Mesh(box(0.12, 0.16, 0.12, 1), new THREE.MeshBasicMaterial({ color: 0xffcf85 })));
+  lantern.add(new THREE.PointLight(0xffb060, 10, 6, 1.8));   // the lantern casts real warm light on him and the ground
   char.add(new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })).rotateX(-Math.PI / 2));
   char.children[char.children.length - 1].position.y = 0.02;
+  char.scale.setScalar(1.6);                             // bigger in frame, so he reads clearly behind the glass
   char.visible = false; scene.add(char);
-  const charKey = new THREE.PointLight(0xfff1d6, 14, 7, 1.8); char.add(charKey); charKey.position.set(0.4, 1.6, 0.6);
-  const charGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc070, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5 })); charGlow.scale.set(2.2, 2.2, 1); charGlow.position.set(-0.5, 1.0, 0.1); char.add(charGlow);
-  const charState = { z: PLAN.start, walking: 0, run: 0, yaw: Math.PI };   // yaw PI: facing -z, into the castle
-  function setCharacter(z, walking, run) { charState.z = z; charState.walking = walking ? 1 : 0; charState.run = run ? 1 : 0; }
+  // a bright key light and a rim light that follow him, plus a warm glow, so he stands out against the night castle
+  const charKey = new THREE.PointLight(0xfff1d6, 42, 16, 1.4); char.add(charKey); charKey.position.set(0.5, 2.0, 1.1);
+  const charRim = new THREE.PointLight(0xbfd0ff, 18, 14, 1.6); char.add(charRim); charRim.position.set(-0.8, 2.2, -1.2);   // cool rim from behind, separates him from the dark
+  const charGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd090, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.72 })); charGlow.scale.set(4.2, 5.2, 1); charGlow.position.set(0, 1.3, 0.1); char.add(charGlow);
+  const charState = { z: PLAN.start, x: 0, walking: 0, run: 0, yaw: Math.PI, phase: 0, amp: 0.14, lastZ: null, lastT: null };   // yaw PI: facing -z, into the castle
+  function setCharacter(z, walking, run, x) { charState.z = z; charState.x = x || 0; charState.walking = walking ? 1 : 0; charState.run = run ? 1 : 0; }
   function animateChar(time) {
-    char.visible = true; char.position.set(0, 0, charState.z); char.rotation.y = charState.yaw;
-    const sp = charState.run ? 16 : 10, p = time * sp, amp = charState.walking ? 1 : 0.14;
+    char.visible = true; char.position.set(charState.x, 0, charState.z); char.rotation.y = charState.yaw;
+    // the stride follows the ground he covers (one full step cycle per ~2.4 m), so his feet never skate at any pace;
+    // standing still he only sways gently. The swing eases in and out instead of snapping.
+    const dz = charState.lastZ == null ? 0 : Math.min(1.5, Math.abs(charState.z - charState.lastZ));
+    const dt = charState.lastT == null ? 0 : clamp(time - charState.lastT, 0, 0.1);
+    charState.lastZ = charState.z; charState.lastT = time;
+    charState.phase += dz * (Math.PI * 2 / 2.4) + (charState.walking ? 0 : dt * 1.6);
+    charState.amp += ((charState.walking ? 1 : 0.14) - charState.amp) * Math.min(1, dt * 7);
+    const p = charState.phase, amp = charState.amp;
     const sw = Math.sin(p) * amp, sw2 = Math.sin(p + Math.PI) * amp;
     limbs.legL.hip.rotation.x = sw * 0.6; limbs.legR.hip.rotation.x = sw2 * 0.6;
     limbs.legL.kn.rotation.x = Math.max(0, -sw) * 0.9; limbs.legR.kn.rotation.x = Math.max(0, -sw2) * 0.9;

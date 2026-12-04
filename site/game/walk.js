@@ -30,7 +30,8 @@
     const ROOMS = window.ROOMS || [];
     const W3 = await (window.World3DReady || Promise.reject(new Error('no 3D')));
     const { SLOTS, PLAN, railZ, railS, S_HALL, S_END } = W3;
-    const CHAR_AHEAD = 3.4;   // the visitor walks this many metres ahead of the camera, so you always see him
+    const CHAR_AHEAD = 3.6;   // the visitor walks this many metres ahead of the camera, so you always see his whole body
+    const CHAR_X = 1.9;       // and a little to the side, so the centred glass panels never hide him
     const ORDER = SLOTS.map((s) => s.room);
     const rank = (id) => { const k = ORDER.indexOf(id); return k < 0 ? 99 : k; };
     const doors = ROOMS.map((r) => ({ id: r.id, title: r.title, sub: r.door, art: r.art || 'room-' + r.id, clip: r.clip })).filter((d) => ORDER.includes(d.id)).sort((a, b) => rank(a.id) - rank(b.id));
@@ -466,10 +467,11 @@
       world.setOpen(S.anim.gates, S.anim.door);
       // the visitor: a visible skeleton who walks a few metres ahead of the camera, into the castle (a follow camera).
       const charZ = clamp(zNow() - CHAR_AHEAD, railZ(S_END), PLAN.start);
-      world.setCharacter(charZ, S.walking !== 0, k.has('shift'));
+      const hb = clamp((charZ - (PLAN.hallZ0 + 0.2)) / 5.3, 0, 1), charX = CHAR_X * hb * hb * (3 - 2 * hb);   // offset on the drive; glides onto the hall carpet
+      world.setCharacter(charZ, S.walking !== 0, k.has('shift'), charX);
       checkProximity(charZ);
       const bob = S.walking ? Math.sin(S.time * (k.has('shift') ? 14 : 10)) * 0.035 : 0;
-      world.render({ x: 0, y: 1.7 + bob, z: zNow(), yaw: S.yaw, pitch: S.pitch }, S.time);
+      world.render({ x: charX * 0.45, y: 1.7 + bob, z: zNow(), yaw: S.yaw, pitch: S.pitch }, S.time);
       root.classList.toggle('m-inhall', S.hall);
       placeSigns(); placeBubble(); drawFx(); drawMini();
       prompt();

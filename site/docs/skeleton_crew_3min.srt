@@ -1,0 +1,87 @@
+1
+00:00:00,500 --> 00:00:06,618
+Everyone asks the same thing a hundred different ways. A classroom of students. A company's engineers.
+
+2
+00:00:07,068 --> 00:00:13,059
+Why burn a GPU on a question you already answered? We store the answer and save the VRAM for what is new.
+
+3
+00:00:13,800 --> 00:00:27,360
+Before the apps, here is how it works. First, the cache. Most questions repeat, or are the same question reworded. Re-answering them wastes precious VRAM, so we store each answer and serve the next match from cache, for zero tokens.
+
+4
+00:00:27,810 --> 00:00:42,485
+When a question really is new, it hits the model. That is where speculative decoding earns its place: our thirty-billion model on one H200 runs EAGLE-3. A small draft head proposes a few tokens, the big model verifies them in one pass.
+
+5
+00:00:42,935 --> 00:00:49,321
+And every answer, cached or fresh, passes a test gate before it is trusted. That is why zero wrong.
+
+6
+00:00:49,771 --> 00:00:57,434
+One shared core: the free rules, the knowledge-base lookup, the cache, the test gate. Each gold door is an app built on it.
+
+7
+00:00:58,130 --> 00:01:02,217
+Through this gold door, app one. A coding classroom, live.
+
+8
+00:01:02,930 --> 00:01:08,503
+Five real terminals. Five students. The same palindrome assignment, worded five different ways.
+
+9
+00:01:08,953 --> 00:01:19,460
+Student one is new, so the question goes to that thirty-billion model on the H200 with EAGLE-3 speculative decoding. It writes the code. The unit test passes. The answer is cached.
+
+10
+00:01:19,910 --> 00:01:30,138
+Students two through five ask the very same thing in different words. All four are recognized as the same question and served from cache. Zero tokens. The test runs again every time.
+
+11
+00:01:30,588 --> 00:01:37,508
+Across one hundred and fifty real student questions: ninety-two point seven percent answered from cache. Zero wrong.
+
+12
+00:01:38,200 --> 00:01:44,980
+This is the patch the H200 actually wrote. The coder applies it and runs the real unit test before anyone sees it.
+
+13
+00:01:45,430 --> 00:01:50,875
+Four tests pass, so the checked patch is cached. The next student who asks pays nothing.
+
+14
+00:01:51,570 --> 00:02:00,243
+Is the speculative decoding really running? Ask the server. The draft head proposes three tokens a step. The big model verifies them in one pass.
+
+15
+00:02:00,693 --> 00:02:08,506
+One hundred forty-one of one hundred ninety-two drafted tokens accepted. Seventy-three point four percent, measured live on the H200.
+
+16
+00:02:09,200 --> 00:02:14,390
+The next gold door, app two. A company help desk, two customers on one page.
+
+17
+00:02:15,100 --> 00:02:22,368
+Customer A asks how long shipping takes. The first ask goes to the live H200, grounded to the knowledge base, then cached.
+
+18
+00:02:22,818 --> 00:02:33,011
+Customer B loads the site and asks the same thing in other words. The page answers from cache. Zero tokens. About two hundred milliseconds. No GPU at all.
+
+19
+00:02:33,700 --> 00:02:40,840
+Both apps run on that one shared core. The free rules. The knowledge-base lookup. The paraphrase cache. The test gate.
+
+20
+00:02:41,290 --> 00:02:46,584
+Each app adds only two small hooks on top. Open any folder on GitHub and check it.
+
+21
+00:02:47,270 --> 00:02:53,714
+One core, many apps. Recognize the same question, answer it free, save the GPU for what is new.
+
+22
+00:02:54,164 --> 00:02:59,156
+Every cached answer is checked first. Zero wrong, across students and tickets.

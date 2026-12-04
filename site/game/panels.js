@@ -255,7 +255,7 @@
      built?". Same self-serve shape and honesty label as the hero lanes and the app rooms: a reworded question is matched
      to a knowledge-base entry (site/game/castle-kb.json) by a local word match (a demo on the static page); on `make web`
      the live help-desk path answers. Grounded in castle-kb.json, skeleton/README.md and skeleton/RESULTS.md. 0 tokens on a hit. */
-  function helpdesk(pb, opts) {
+  function deskPanel(pb, opts) {
     const site = (opts && opts.site) || '';
     pb.classList.add('m-deskpanel');
     pb.innerHTML = '<div class="m-chathead"><i class="m-portrait" aria-hidden="true"></i><div><b>The help desk</b>'
@@ -270,5 +270,5 @@
     }).catch(() => { el.innerHTML = '<p class="m-err">The castle knowledge base (game/castle-kb.json) could not be read.</p>'; });
   }
 
-  window.MoviePanels = { room, chat, arch, callout, helpdesk };
+  window.MoviePanels = { room, chat, arch, callout, helpdesk: deskPanel };
 })();
