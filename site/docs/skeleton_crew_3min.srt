@@ -1,87 +1,79 @@
 1
-00:00:00,500 --> 00:00:06,618
-Everyone asks the same thing a hundred different ways. A classroom of students. A company's engineers.
+00:00:00,300 --> 00:00:06,792
+Everyone asks the same thing a hundred different ways — a classroom of students, a company's engineers.
 
 2
-00:00:07,068 --> 00:00:13,059
-Why burn a GPU on a question you already answered? We store the answer and save the VRAM for what is new.
+00:00:06,792 --> 00:00:14,230
+Why burn the GPU on questions already answered by the LLM? Store the answer and save the VRAM for what's actually new.
 
 3
-00:00:13,800 --> 00:00:27,360
-Before the apps, here is how it works. First, the cache. Most questions repeat, or are the same question reworded. Re-answering them wastes precious VRAM, so we store each answer and serve the next match from cache, for zero tokens.
+00:00:14,450 --> 00:00:30,515
+Before the apps built on our skeleton architecture, let's show how it works. First, the cache: most questions repeat, or are the exact same questions reworded — so we serve the next match straight from cache for zero tokens.
 
 4
-00:00:27,810 --> 00:00:42,485
-When a question really is new, it hits the model. That is where speculative decoding earns its place: our thirty-billion model on one H200 runs EAGLE-3. A small draft head proposes a few tokens, the big model verifies them in one pass.
+00:00:30,515 --> 00:00:44,357
+Second, speculative decoding: when a question really is new, our 30B model on a single H200 runs EAGLE-3 — a small draft head proposes tokens and the big model verifies them in one single pass.
 
 5
-00:00:42,935 --> 00:00:49,321
-And every answer, cached or fresh, passes a test gate before it is trusted. That is why zero wrong.
+00:00:44,357 --> 00:00:53,466
+Third, the test gate: every answer, cached or fresh, passes a real check before anyone trusts it. That's why we get zero wrong.
 
 6
-00:00:49,771 --> 00:00:57,434
-One shared core: the free rules, the knowledge-base lookup, the cache, the test gate. Each gold door is an app built on it.
+00:00:53,466 --> 00:01:03,435
+One shared core — free rules, knowledge-base lookup, paraphrase cache, and the test gate. Inside the castle, even the help desk runs on it.
 
 7
-00:00:58,130 --> 00:01:02,217
-Through this gold door, app one. A coding classroom, live.
+00:01:03,650 --> 00:01:09,385
+And each gold door opens an app built on top of our skeleton structure. App One:
 
 8
-00:01:02,930 --> 00:01:08,503
-Five real terminals. Five students. The same palindrome assignment, worded five different ways.
+00:01:09,650 --> 00:01:16,012
+Five real terminals, five students — the same palindrome assignment, worded five different ways.
 
 9
-00:01:08,953 --> 00:01:19,460
-Student one is new, so the question goes to that thirty-billion model on the H200 with EAGLE-3 speculative decoding. It writes the code. The unit test passes. The answer is cached.
+00:01:16,012 --> 00:01:26,350
+Student one is new, so it goes to our 30B model on the H200 with EAGLE-3 speculative decoding, writes the code, passes the unit test, and caches the answer.
 
 10
-00:01:19,910 --> 00:01:30,138
-Students two through five ask the very same thing in different words. All four are recognized as the same question and served from cache. Zero tokens. The test runs again every time.
+00:01:26,350 --> 00:01:35,230
+Students two through five ask the exact same thing in their own words — all four are recognized and served from cache for zero tokens,
 
 11
-00:01:30,588 --> 00:01:37,508
-Across one hundred and fifty real student questions: ninety-two point seven percent answered from cache. Zero wrong.
+00:01:35,550 --> 00:01:44,085
+with the unit test re-run every single time. Across 150 real student questions: 92.7% answered from cache. Zero wrong.
 
 12
-00:01:38,200 --> 00:01:44,980
-This is the patch the H200 actually wrote. The coder applies it and runs the real unit test before anyone sees it.
+00:01:44,450 --> 00:01:55,691
+Now the real question: is speculative decoding really running? Ask the server — EAGLE-3 proposes three tokens a step, and the 30B verifies them in one pass.
 
 13
-00:01:45,430 --> 00:01:50,875
-Four tests pass, so the checked patch is cached. The next student who asks pays nothing.
+00:01:55,691 --> 00:02:00,735
+141 of 192 drafted tokens accepted — 73.4%, measured live on the H200.
 
 14
-00:01:51,570 --> 00:02:00,243
-Is the speculative decoding really running? Ask the server. The draft head proposes three tokens a step. The big model verifies them in one pass.
+00:02:01,050 --> 00:02:09,390
+Through the next gold door, App Two: a company help desk — two customers side by side asking the same question in different ways.
 
 15
-00:02:00,693 --> 00:02:08,506
-One hundred forty-one of one hundred ninety-two drafted tokens accepted. Seventy-three point four percent, measured live on the H200.
+00:02:09,717 --> 00:02:17,919
+Customer A asks how long shipping takes — the first ask goes to the live H200, grounded to the knowledge base, and gets cached.
 
 16
-00:02:09,200 --> 00:02:14,390
-The next gold door, app two. A company help desk, two customers on one page.
+00:02:17,919 --> 00:02:27,737
+Customer B opens the site and asks the same thing in different words: instant answer from cache, zero tokens, in about 200 milliseconds — no GPU needed.
 
 17
-00:02:15,100 --> 00:02:22,368
-Customer A asks how long shipping takes. The first ask goes to the live H200, grounded to the knowledge base, then cached.
+00:02:28,083 --> 00:02:35,786
+Both apps run on that one shared core: the free rules, the knowledge-base lookup, the paraphrase cache, and the test gate.
 
 18
-00:02:22,818 --> 00:02:33,011
-Customer B loads the site and asks the same thing in other words. The page answers from cache. Zero tokens. About two hundred milliseconds. No GPU at all.
+00:02:35,786 --> 00:02:43,173
+Each app adds only two tiny hooks on top — knowledge() and verify(). Open any folder on GitHub and check it yourself.
 
 19
-00:02:33,700 --> 00:02:40,840
-Both apps run on that one shared core. The free rules. The knowledge-base lookup. The paraphrase cache. The test gate.
+00:02:43,483 --> 00:02:51,013
+On one skeleton core, many apps — recognize the same question, answer it free, and save the GPU for what's actually new.
 
 20
-00:02:41,290 --> 00:02:46,584
-Each app adds only two small hooks on top. Open any folder on GitHub and check it.
-
-21
-00:02:47,270 --> 00:02:53,714
-One core, many apps. Recognize the same question, answer it free, save the GPU for what is new.
-
-22
-00:02:54,164 --> 00:02:59,156
-Every cached answer is checked first. Zero wrong, across students and tickets.
+00:02:51,013 --> 00:02:57,538
+Every cached answer is checked first: zero wrong answers across students and support tickets. Thank you.
